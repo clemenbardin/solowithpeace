@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
+import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
@@ -12,7 +13,7 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -38,6 +39,22 @@ export default function RegisterPage() {
       setError(result.error || 'Une erreur est survenue');
     }
   };
+
+  const handleGoogleCredential = useCallback(async (idToken: string) => {
+    setError('');
+    setLoading(true);
+    const result = await loginWithGoogle(idToken);
+    setLoading(false);
+    if (result.success) {
+      router.push('/dashboard');
+      return;
+    }
+    if (result.statusCode === 503) {
+      router.push('/maintenance');
+      return;
+    }
+    setError(result.error || 'Une erreur est survenue');
+  }, [loginWithGoogle, router]);
 
   return (
     <div className="min-h-screen bg-[#F6F1E6] text-zinc-900 font-sans flex flex-col">
@@ -168,6 +185,18 @@ export default function RegisterPage() {
                   )}
                 </button>
               </form>
+
+              <div className="my-6 flex items-center gap-3">
+                <div className="h-px flex-1 bg-zinc-200" />
+                <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">ou</span>
+                <div className="h-px flex-1 bg-zinc-200" />
+              </div>
+
+              <GoogleSignInButton
+                disabled={loading}
+                onCredential={handleGoogleCredential}
+                onError={(message) => setError(message)}
+              />
 
               <p className="mt-6 text-center text-sm text-zinc-600">
                 Déjà un compte ?{' '}

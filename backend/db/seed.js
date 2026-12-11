@@ -5,8 +5,30 @@ const User = require('../models/User');
 const Trip = require('../models/Trip');
 const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
+const FeatureFlag = require('../models/FeatureFlag');
 const { buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
 const { VOYAGEUR_COUNT, buildTripsWithMembers } = require('./factories/tripFactory');
+
+const FEATURE_FLAGS = [
+  {
+    key: 'show_exclusive_trips',
+    name: 'Offres exclusives',
+    description: 'Présente une section de voyages exclusifs sur l’accueil et le dashboard.',
+    enabled: false,
+  },
+  {
+    key: 'enable_testimonials_banner',
+    name: 'Bannière témoignages',
+    description: 'Affiche une bannière spéciale quand les témoignages sont actifs.',
+    enabled: true,
+  },
+  {
+    key: 'maintenance_mode',
+    name: 'Maintenance Mode',
+    description: 'Active le mode maintenance pour restreindre l’accès (hors admin).',
+    enabled: false,
+  },
+];
 
 async function seed() {
   const reset = process.argv.includes('--reset');
@@ -19,6 +41,7 @@ async function seed() {
     await Trip.deleteMany({});
     await Activity.deleteMany({});
     await Testimonial.deleteMany({});
+    await FeatureFlag.deleteMany({});
     console.log('[Seed] Collections vidées');
   }
 
@@ -68,6 +91,15 @@ async function seed() {
     ]);
     console.log('[Seed] Témoignages insérés');
   }
+
+  for (const flag of FEATURE_FLAGS) {
+    await FeatureFlag.updateOne(
+      { key: flag.key },
+      { $setOnInsert: flag },
+      { upsert: true }
+    );
+  }
+  console.log(`[Seed] ${FEATURE_FLAGS.length} feature flags assurés`);
 
   await mongoose.disconnect();
   console.log('[Seed] Terminé avec succès');

@@ -42,6 +42,27 @@ export function AuthProvider({ children }) {
     });
     const data = await res.json();
     if (res.ok) {
+      if (data.mfaRequired) {
+        return { success: false, mfaRequired: true, tempToken: data.tempToken };
+      }
+      localStorage.setItem('token', data.token);
+      setUser(data.user);
+      return { success: true };
+    }
+    return { success: false, error: data.error, statusCode: res.status };
+  };
+
+  const loginWithGoogle = async (idToken) => {
+    const res = await fetch('/api/auth/google', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      if (data.mfaRequired) {
+        return { success: false, mfaRequired: true, tempToken: data.tempToken };
+      }
       localStorage.setItem('token', data.token);
       setUser(data.user);
       return { success: true };
@@ -77,7 +98,7 @@ export function AuthProvider({ children }) {
   };
  
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -106,6 +106,105 @@ describe('Auth Routes', () => {
     });
   });
 
+  describe('POST /api/auth/google', () => {
+    const { OAuth2Client } = require('google-auth-library');
+    const User = require('../models/User');
+    const previousClientId = process.env.GOOGLE_CLIENT_ID;
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      if (previousClientId === undefined) {
+        delete process.env.GOOGLE_CLIENT_ID;
+      } else {
+        process.env.GOOGLE_CLIENT_ID = previousClientId;
+      }
+    });
+
+    it('refuse si Google n’est pas configuré', async () => {
+      delete process.env.GOOGLE_CLIENT_ID;
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'fake.token' });
+
+      expect(res.status).toBe(503);
+      expect(res.body.error).toMatch(/non configurée/i);
+    });
+
+    it('refuse sans idToken', async () => {
+      process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({});
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/idToken/i);
+    });
+
+    it('refuse un token Google invalide', async () => {
+      process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      jest.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockRejectedValue(new Error('invalid token'));
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'invalid.token' });
+
+      expect(res.status).toBe(401);
+    });
+
+    it('crée un utilisateur et renvoie un JWT si le token Google est valide', async () => {
+      process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      jest.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
+        getPayload: () => ({
+          sub: 'google-sub-123',
+          email: 'google.user@example.com',
+          name: 'Google User',
+          email_verified: true,
+          iss: 'https://accounts.google.com',
+          aud: 'test-client-id.apps.googleusercontent.com',
+        }),
+      });
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'valid.google.token' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.token).toBeDefined();
+      expect(res.body.user.email).toBe('google.user@example.com');
+      expect(res.body.user.name).toBe('Google User');
+
+      const saved = await User.findOne({ email: 'google.user@example.com' });
+      expect(saved).toBeTruthy();
+      expect(saved.googleId).toBe('google-sub-123');
+      expect(saved.authProvider).toBe('google');
+    });
+
+    it('lie un compte local existant via googleId', async () => {
+      process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
+      jest.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
+        getPayload: () => ({
+          sub: 'google-sub-user',
+          email: 'user@user.com',
+          name: 'Utilisateur Test',
+          email_verified: true,
+          iss: 'accounts.google.com',
+        }),
+      });
+
+      const res = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'valid.google.token' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.user.email).toBe('user@user.com');
+
+      const linked = await User.findOne({ email: 'user@user.com' });
+      expect(linked.googleId).toBe('google-sub-user');
+    });
+  });
+
   describe('POST /api/auth/logout', () => {
     it('répond avec succès', async () => {
       const res = await request(app).post('/api/auth/logout');
