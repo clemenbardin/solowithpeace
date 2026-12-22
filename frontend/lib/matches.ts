@@ -13,8 +13,6 @@ export type Match = {
   person: Person;
   score: number;
   sharedInterests: string[];
-  startDate: string;
-  endDate: string;
   weekdays: string[] | null;
   contact: { status: ContactStatus; direction: 'sent' | 'received' } | null;
 };
@@ -25,7 +23,7 @@ export type Contact = {
   status: ContactStatus;
   score: number;
   city: string;
-  startDate: string;
-  endDate: string;
+  startDate: string | null; // masquées tant que la personne contactée n'a pas accepté
+  endDate: string | null;
   person: Person;
 };

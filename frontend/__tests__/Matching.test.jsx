@@ -10,9 +10,9 @@ jest.mock('../context/AuthContext', () => ({ ...jest.requireActual('../context/A
 
 const person = (firstName, role = 'Voyageur') => ({ id: firstName, firstName, role, bio: '', interests: ['Tech', 'Sport'] });
 const STAY = { startDate: '2099-06-12', endDate: '2099-06-14' };
-const AMINA = { person: person('Amina', 'Local'), score: 78, sharedInterests: ['Tech'], ...STAY, weekdays: ['Samedi', 'Dimanche'], contact: null };
-const THOMAS = { person: person('Thomas'), score: 60, sharedInterests: ['Sport'], ...STAY, weekdays: null, contact: null };
-const contact = (id, status, direction, name) => ({ id, status, direction, score: 70, city: 'Lyon', ...STAY, person: person(name) });
+const AMINA = { person: person('Amina', 'Local'), score: 78, sharedInterests: ['Tech'], weekdays: ['Samedi', 'Dimanche'], contact: null };
+const THOMAS = { person: person('Thomas'), score: 60, sharedInterests: ['Sport'], weekdays: null, contact: null };
+const contact = (id, status, direction, name) => ({ id, status, direction, score: 70, city: 'Lyon', ...(direction === 'sent' && status !== 'accepted' ? { startDate: null, endDate: null } : STAY), person: person(name) });
 
 const reply = (status, body) => ({ status, ok: status < 300, json: async () => body });
 const respond = (...responses) => {
@@ -33,7 +33,7 @@ describe('suggestions', () => {
     const amina = within(await card('Amina'));
     expect(amina.getByText('78 % compatible')).toBeInTheDocument();
     expect(amina.getByText('Disponible : samedi, dimanche')).toBeInTheDocument();
-    expect(within(await card('Thomas')).getByText(/du 12 juin au 14 juin 2099/)).toBeInTheDocument();
+    expect(within(await card('Thomas')).getByText('Sur place pendant votre séjour')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Habitants' }));
     expect(screen.queryByRole('article', { name: 'Thomas' })).toBeNull();
@@ -87,7 +87,9 @@ describe('Mes contacts', () => {
     render(<ContactsPage />);
     expect(within(await card('Ana')).getByRole('button', { name: 'Accepter' })).toBeInTheDocument();
     expect(within(await card('Bob')).getByText(/messagerie/)).toBeInTheDocument();
+    expect(within(await card('Bob')).getByText(/Lyon, du 12 juin au 14 juin 2099/)).toBeInTheDocument();
     expect(within(await card('Cléo')).getByText('En attente de réponse')).toBeInTheDocument();
+    expect(within(await card('Cléo')).getByText('Lyon')).toBeInTheDocument();
     expect(within(await card('Dan')).getByText('Demande refusée')).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: 'Eva' })).toBeNull();
   });

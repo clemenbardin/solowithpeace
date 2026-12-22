@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, errorMessage } from '../lib/api';
 import type { Match } from '../lib/matches';
-import { formatStay } from '../lib/trips';
 import { useApiData } from '../lib/useApiData';
 import { FormError } from './AuthShell';
 import ProfileCard from './ProfileCard';
@@ -16,7 +15,7 @@ const FILTERS = [
 ];
 
 const availability = (match: Match) =>
-  match.weekdays ? `Disponible : ${match.weekdays.join(', ').toLowerCase()}` : `Sur place en même temps : ${formatStay({ destination: '', ...match }).toLowerCase()}`;
+  match.weekdays ? `Disponible : ${match.weekdays.join(', ').toLowerCase()}` : 'Sur place pendant votre séjour';
 
 function ContactAction({ match, tripId, onChange }: { match: Match; tripId: string; onChange: () => Promise<void> }) {
   const [error, setError] = useState('');
@@ -72,7 +71,7 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
   return (
     <section aria-labelledby="suggestions">
       <h2 id="suggestions" className="text-xl font-bold">Personnes compatibles</h2>
-      <p className="mt-1 text-sm text-zinc-600">Ce ne sont que des suggestions : personne n’est contacté sans une demande de votre part, et chacun est libre de refuser.</p>
+      <p className="mt-1 text-sm text-zinc-600">Ce ne sont que des suggestions : personne n’est contacté sans une demande de votre part, et chacun est libre de refuser. Votre demande lui indique vos jours communs.</p>
       <div className="mt-5 flex flex-col gap-4">
         <FormError message={error} />
         {!matches && !error && <p className="text-zinc-600">Recherche en cours…</p>}

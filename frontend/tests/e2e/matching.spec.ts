@@ -11,6 +11,7 @@ const openAs = async (browser: Browser, email: string, password: string) => {
 };
 const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString().slice(0, 10);
 
+// À lancer sur une base fraîchement alimentée : une même personne ne peut être recontactée avant 7 jours.
 test('une voyageuse contacte une locale, qui accepte', async ({ browser }) => {
   const alice = await openAs(browser, 'alice@example.com', 'alice123');
   await alice.goto('/voyages');
@@ -28,12 +29,4 @@ test('une voyageuse contacte une locale, qui accepte', async ({ browser }) => {
 
   await alice.goto('/contacts');
   await expect(alice.getByRole('heading', { name: 'Contacts acceptés' })).toBeVisible();
-
-  // Supprimer le voyage retire aussi le contact : le test peut être rejoué.
-  await alice.goto('/voyages');
-  await alice.locator('main ul a').last().click();
-  await expect(alice.getByRole('heading', { name: 'Barcelone' })).toBeVisible();
-  await alice.getByRole('button', { name: 'Supprimer ce voyage' }).click();
-  await alice.getByRole('button', { name: 'Supprimer', exact: true }).click();
-  await expect(alice).toHaveURL(/\/voyages$/);
 });

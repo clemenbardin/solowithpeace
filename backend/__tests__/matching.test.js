@@ -1,4 +1,5 @@
 const request = require('supertest');
+const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 
 jest.mock('../services/mailer', () => ({
@@ -10,6 +11,7 @@ const app = require('../app');
 const mailer = require('../services/mailer');
 const User = require('../models/User');
 const Trip = require('../models/Trip');
+const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
 const { scoreMatch } = require('../services/scoring');
 const { commonWeekdays } = require('../services/matching');
@@ -71,13 +73,13 @@ describe('Matching', () => {
   describe('suggestions', () => {
     it('trie par score et ne révèle que le nécessaire', async () => {
       const [first, second] = await suggestions();
-      expect(first).toMatchObject({ score: 100, startDate: inDays(10), endDate: inDays(14), contact: null });
+      expect(first).toMatchObject({ score: 100, weekdays: expect.any(Array), contact: null });
       expect(second).toEqual({
         person: { id: thomas._id.toString(), firstName: 'Thomas', avatar_initials: 'XX', role: 'Voyageur', bio: '', interests: ['Gastronomie', 'Street art'] },
-        score: 93, sharedInterests: ['Gastronomie', 'Street art'], startDate: inDays(12), endDate: inDays(14), weekdays: null, contact: null,
+        score: 93, sharedInterests: ['Gastronomie', 'Street art'], weekdays: null, contact: null,
       });
       expect(JSON.stringify([first, second])).not.toMatch(/Renard|Lopez|@test\.com/);
-      expect(JSON.stringify(second)).not.toContain(inDays(30)); // fin du séjour de Thomas
+      expect(JSON.stringify([first, second])).not.toMatch(/\d{4}-\d{2}-\d{2}/); // aucune date avant accord
     });
 
     it.each([
@@ -121,8 +123,9 @@ describe('Matching', () => {
       await travel(thomas, -5, -1, 'Lyon');
       await User.updateOne({ _id: amina._id }, { 'local.cityKey': 'lyon' });
       const matches = await suggestions(lea, current);
-      expect(matches).toHaveLength(1);
-      expect(matches[0].startDate).toBe(today());
+      expect(matches.map(({ person }) => person.firstName)).toEqual(['Amina']);
+      await ask(amina, lea, current);
+      expect((await as(amina)('get', '/matchings')).body[0].startDate).toBe(today());
     });
 
     it('donne au moins trois suggestions sur le voyage de démonstration (critère J4)', async () => {
@@ -142,16 +145,17 @@ describe('Matching', () => {
     it('envoie une demande, visible des deux côtés, puis acceptée', async () => {
       const sent = await ask(thomas);
       expect(sent.status).toBe(201);
-      expect(sent.body).toMatchObject({ direction: 'sent', status: 'pending', score: 93, city: 'Barcelone', person: { firstName: 'Thomas' } });
+      expect(sent.body).toMatchObject({ direction: 'sent', status: 'pending', score: 93, city: 'Barcelone', startDate: null, endDate: null, person: { firstName: 'Thomas' } });
       expect(mailer.sendContactRequest.mock.calls[0][0].email).toBe('thomas@test.com');
       expect((await suggestions()).find(({ person }) => person.firstName === 'Thomas').contact).toEqual({ status: 'pending', direction: 'sent' });
       expect((await suggestions(thomas, thomasTrip))[0].contact).toBeNull();
       expect((await suggestions(thomas, thomasTrip)).find(({ person }) => person.firstName === 'Léa').contact.direction).toBe('received');
 
       const [received] = (await as(thomas)('get', '/matchings')).body;
-      expect(received).toMatchObject({ direction: 'received', person: { firstName: 'Léa' } });
+      expect(received).toMatchObject({ direction: 'received', startDate: inDays(12), endDate: inDays(14), person: { firstName: 'Léa' } });
       const accepted = await as(thomas)('patch', `/matchings/${received.id}`, { status: 'accepted' });
       expect(accepted.body.status).toBe('accepted');
+      expect((await as(lea)('get', '/matchings')).body[0]).toMatchObject({ startDate: inDays(12), endDate: inDays(14) });
       expect(mailer.sendContactAccepted.mock.calls[0][0].email).toBe('lea@test.com');
       expect((await as(thomas)('patch', `/matchings/${received.id}`, { status: 'declined' })).status).toBe(404);
     });
@@ -169,6 +173,7 @@ describe('Matching', () => {
     it('exige un email confirmé', async () => {
       await User.updateOne({ _id: lea._id }, { $unset: { emailVerifiedAt: 1 } });
       expect((await ask(thomas)).body.code).toBe('EMAIL_UNVERIFIED');
+      expect((await suggestions()).code).toBe('EMAIL_UNVERIFIED');
     });
 
     it('refuse un profil non proposé, soi-même ou le voyage d’un autre', async () => {
@@ -203,6 +208,24 @@ describe('Matching', () => {
       expect((await ask(thomas)).status).toBe(429);
     });
 
+    it('supprimer et recréer le voyage ne permet pas de relancer la même personne', async () => {
+      await ask(thomas);
+      await as(lea)('delete', `/trips/${leaTrip._id}`);
+      const again = await travel(lea, 10, 14);
+      expect((await ask(thomas, lea, again)).body.code).toBe('RECENTLY_REQUESTED');
+      expect(mailer.sendContactRequest).toHaveBeenCalledTimes(1);
+      expect((await ask(amina, lea, again)).status).toBe(201);
+    });
+
+    it('limite les demandes par jour, même supprimées entre-temps', async () => {
+      await ContactAttempt.insertMany(Array.from({ length: 19 }, () => ({ requester: lea._id, recipient: new mongoose.Types.ObjectId() })));
+      const statuses = (await Promise.all([ask(thomas), ask(amina)])).map(({ status }) => status);
+      expect(statuses).toContain(429);
+      expect(await Matching.countDocuments()).toBeLessThanOrEqual(1);
+      await ContactAttempt.updateMany({}, { createdAt: new Date(Date.now() - 25 * 3600 * 1000) });
+      expect((await ask(await member('Zoé Petit', { role: 'Local', local: { city: 'Barcelone', cityKey: 'barcelone', weekdays: WEEKDAYS, paused: false } }))).status).toBe(201);
+    });
+
     it('ne peut plus être acceptée une fois les dates passées', async () => {
       const { id } = (await ask(thomas)).body;
       await Matching.updateOne({ _id: id }, { endDate: fromDay(inDays(-1)) });
@@ -224,8 +247,9 @@ describe('Matching', () => {
       await ask(thomas);
       await ask(amina);
       await edit({ endDate: inDays(20) });
-      const dates = (await as(lea)('get', '/matchings')).body.map(({ startDate, endDate }) => [startDate, endDate]);
-      expect(dates).toEqual([[inDays(10), inDays(20)], [inDays(12), inDays(20)]]);
+      const dates = async (user) => (await as(user)('get', '/matchings')).body.map(({ startDate, endDate }) => [startDate, endDate]);
+      expect(await dates(amina)).toEqual([[inDays(10), inDays(20)]]);
+      expect(await dates(thomas)).toEqual([[inDays(12), inDays(20)]]);
     });
 
     it.each([[{ destination: 'Lyon' }, 0], [{ endDate: inDays(11) }, 1]])('retire les demandes devenues impossibles : %j', async (change, left) => {

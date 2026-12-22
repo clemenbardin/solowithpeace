@@ -3,11 +3,18 @@ const Trip = require('../models/Trip');
 const User = require('../models/User');
 const { INTERESTS, WEEKDAYS } = require('../constants/profile');
 const { toDay, fromDay, today, addDays } = require('../lib/dates');
+const { ApiError } = require('../lib/errors');
 const { scoreMatch, shared, MIN_SCORE } = require('./scoring');
 
 const MAX_SUGGESTIONS = 50;
 const MAX_CANDIDATES = 500; // borne le coût d'une recherche sur une ville très demandée
 const PERSON_FIELDS = 'name role avatar_initials bio interests preferences local';
+
+function assertEmailVerified(user) {
+  if (!user.emailVerifiedAt) {
+    throw new ApiError(403, 'EMAIL_UNVERIFIED', 'Confirmez votre adresse email pour découvrir et contacter les autres membres');
+  }
+}
 
 const later = (a, b) => (a > b ? a : b);
 const earlier = (a, b) => (a < b ? a : b);
@@ -123,5 +130,5 @@ const removePendingLocalMatchings = (userId) =>
   Matching.deleteMany({ recipient: userId, recipientTrip: null, status: 'pending' });
 
 module.exports = {
-  PERSON_FIELDS, commonWeekdays, findMatches, matchingKey, presentPerson, syncMatchings, removeTripMatchings, removePendingLocalMatchings,
+  assertEmailVerified, PERSON_FIELDS, commonWeekdays, findMatches, matchingKey, presentPerson, syncMatchings, removeTripMatchings, removePendingLocalMatchings,
 };

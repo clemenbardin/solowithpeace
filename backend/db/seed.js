@@ -5,6 +5,7 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
+const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
 const FeatureFlag = require('../models/FeatureFlag');
 const assertSeedAllowed = require('./assertSeedAllowed');
@@ -33,6 +34,7 @@ async function seed() {
     await RefreshToken.deleteMany({});
     await EmailToken.deleteMany({});
     await Trip.deleteMany({});
+    await ContactAttempt.deleteMany({});
     await Matching.deleteMany({});
     await FeatureFlag.deleteMany({});
     console.log('[Seed] Collections vidées');

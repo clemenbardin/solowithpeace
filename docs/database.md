@@ -75,6 +75,10 @@ Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas
 
 **Score** (`services/scoring.js`) : intérêts 60 %, préférences 25 % (horaires, activités, taille de groupe à parts égales), type de profil 15 % (local : 15 points, voyageur : 7,5 — choix de l'équipe, le CDC ne le précise pas). Conditions préalables : même ville, jours communs, au moins un intérêt partagé, profil complet, email confirmé.
 
+### `contactattempts`
+
+Trace `requester` / `recipient` de chaque demande envoyée, gardée 7 jours même si le voyage est supprimé. Couple unique : pas de relance de la même personne pendant ce délai, et 20 demandes au plus par 24 h.
+
 > Les anciennes collections `testimonials` et `activities` ne sont plus utilisées ni supprimées automatiquement.
 
 ---

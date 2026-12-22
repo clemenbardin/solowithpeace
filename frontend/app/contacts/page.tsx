@@ -42,6 +42,9 @@ function Answer({ contact, onAnswered }: { contact: Contact; onAnswered: () => P
   );
 }
 
+const whereAndWhen = ({ city, startDate, endDate }: Contact) =>
+  startDate && endDate ? `${city}, ${formatStay({ destination: city, startDate, endDate }).toLowerCase()}` : city;
+
 function Group({ title, contacts, children }: { title: string; contacts: Contact[]; children: (contact: Contact) => ReactNode }) {
   if (!contacts.length) return null;
   return (
@@ -49,7 +52,7 @@ function Group({ title, contacts, children }: { title: string; contacts: Contact
       <h2 className="mb-4 text-xl font-bold">{title}</h2>
       <div className="flex flex-col gap-4">
         {contacts.map((contact) => (
-          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={`${contact.city}, ${formatStay({ destination: contact.city, ...contact }).toLowerCase()}`}>
+          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={whereAndWhen(contact)}>
             {children(contact)}
           </ProfileCard>
         ))}

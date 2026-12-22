@@ -1,11 +1,12 @@
 const express = require('express');
+const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
 const Trip = require('../models/Trip');
 const User = require('../models/User');
 const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
-const { findMatches, matchingKey, presentPerson, PERSON_FIELDS } = require('../services/matching');
+const { assertEmailVerified, findMatches, matchingKey, presentPerson, PERSON_FIELDS } = require('../services/matching');
 const mailer = require('../services/mailer');
 const { fromDay, toDay, today } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
@@ -14,22 +15,43 @@ const { contactRequestsTotal } = require('../metrics');
 const router = express.Router();
 
 const MAX_PENDING_REQUESTS = 20;
+const MAX_DAILY_REQUESTS = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 router.use(verifyToken);
 
 const notify = (delivery) => delivery.catch((err) => console.error('[mail]', err.message));
 const alreadyRequested = () => new ApiError(409, 'ALREADY_REQUESTED', 'Une demande existe déjà avec cette personne');
 
+// Enregistre la tentative avant de compter : des envois simultanés ne peuvent pas dépasser la limite.
+async function recordAttempt(requester, recipient) {
+  let attempt;
+  try {
+    attempt = await ContactAttempt.create({ requester, recipient });
+  } catch (err) {
+    if (err.code === 11000) {throw new ApiError(409, 'RECENTLY_REQUESTED', 'Vous avez déjà contacté cette personne ces derniers jours');}
+    throw err;
+  }
+  const sentToday = await ContactAttempt.countDocuments({ requester, createdAt: { $gt: new Date(Date.now() - DAY_MS) } });
+  if (sentToday > MAX_DAILY_REQUESTS) {
+    await attempt.deleteOne();
+    throw new ApiError(429, 'TOO_MANY_REQUESTS', 'Vous avez envoyé beaucoup de demandes aujourd’hui. Réessayez demain.');
+  }
+  return attempt;
+}
+
 function present(matching, userId) {
   const isSender = matching.requester._id.equals(userId);
+  // Le demandeur montre ses jours en envoyant sa demande ; ceux du destinataire attendent son accord.
+  const showDates = matching.status === 'accepted' || (matching.status === 'pending' && !isSender);
   return {
     id: matching._id,
     direction: isSender ? 'sent' : 'received',
     status: matching.status,
     score: matching.score,
     city: matching.city,
-    startDate: toDay(matching.startDate),
-    endDate: toDay(matching.endDate),
+    startDate: showDates ? toDay(matching.startDate) : null,
+    endDate: showDates ? toDay(matching.endDate) : null,
     person: presentPerson(isSender ? matching.recipient : matching.requester),
   };
 }
@@ -49,9 +71,7 @@ router.post('/', validate(schemas.createMatching), async (req, res) => {
     Trip.findOne({ _id: tripId, owner: req.user.id }),
   ]);
   if (!user || !trip) {throw new ApiError(404, 'TRIP_NOT_FOUND', 'Voyage non trouvé');}
-  if (!user.emailVerifiedAt) {
-    throw new ApiError(403, 'EMAIL_UNVERIFIED', 'Confirmez votre adresse email avant de contacter quelqu’un');
-  }
+  assertEmailVerified(user);
   // La compatibilité est recalculée ici : le client ne peut contacter que des profils qui lui sont proposés.
   const candidate = user.role === 'Voyageur' && (await findMatches(trip, user)).find((match) => match.user._id.equals(userId));
   if (!candidate) {throw new ApiError(404, 'MATCH_NOT_FOUND', 'Ce profil n’est plus disponible');}
@@ -60,6 +80,7 @@ router.post('/', validate(schemas.createMatching), async (req, res) => {
     throw new ApiError(429, 'TOO_MANY_REQUESTS', `Vous avez déjà ${MAX_PENDING_REQUESTS} demandes en attente de réponse`);
   }
 
+  const attempt = await recordAttempt(user._id, candidate.user._id);
   let created;
   try {
     created = await Matching.create({
@@ -74,6 +95,7 @@ router.post('/', validate(schemas.createMatching), async (req, res) => {
       score: candidate.score,
     });
   } catch (err) {
+    await attempt.deleteOne();
     if (err.code === 11000) {throw alreadyRequested();} // les deux se sont contactés en même temps
     throw err;
   }

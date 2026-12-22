@@ -4,7 +4,7 @@ const User = require('../models/User');
 const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
-const { findMatches, presentPerson, syncMatchings, removeTripMatchings } = require('../services/matching');
+const { assertEmailVerified, findMatches, presentPerson, syncMatchings, removeTripMatchings } = require('../services/matching');
 const { resolveCity } = require('../lib/cities');
 const { toDay, fromDay, today, addDays } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
@@ -97,12 +97,13 @@ router.get('/:id/matches', async (req, res) => {
     User.findById(req.user.id),
   ]);
   if (!trip || !user) {throw notFound();}
+  assertEmailVerified(user);
   const matches = user.role === 'Voyageur' ? await findMatches(trip, user) : [];
-  res.json(matches.map(({ user: person, stay, weekdays, score, sharedInterests, matching }) => ({
+  // Pas de dates ici : elles révéleraient où se trouve quelqu'un qui n'a rien accepté.
+  res.json(matches.map(({ user: person, weekdays, score, sharedInterests, matching }) => ({
     person: presentPerson(person),
     score,
     sharedInterests,
-    ...stay,
     weekdays: weekdays || null,
     contact: matching ? { status: matching.status, direction: matching.requester.equals(user._id) ? 'sent' : 'received' } : null,
   })));

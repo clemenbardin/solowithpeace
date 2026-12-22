@@ -255,7 +255,7 @@ Réservés à leur propriétaire : le voyage d'un autre membre répond 404.
 | `GET` | `/api/trips` | Bearer JWT | Mes voyages |
 | `POST` | `/api/trips` | Bearer JWT (voyageur) | Déclarer un voyage (destination, startDate, endDate) |
 | `GET` | `/api/trips/:id` | Bearer JWT | Détail |
-| `GET` | `/api/trips/:id/matches` | Bearer JWT | Profils compatibles (score ≥ 40) |
+| `GET` | `/api/trips/:id/matches` | Bearer JWT, email confirmé | Profils compatibles (score ≥ 40) |
 | `PUT` | `/api/trips/:id` | Bearer JWT | Modifier |
 | `DELETE` | `/api/trips/:id` | Bearer JWT | Supprimer |
 
@@ -298,7 +298,7 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 151/151 | **98%** |
+| Backend | 153/153 | **98%** |
 | Frontend | 101/101 | **98%** (modules critiques) |
 
 ### Architecture des tests
