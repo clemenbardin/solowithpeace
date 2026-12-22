@@ -1,6 +1,6 @@
 # SoloWithPeace — Plateforme de mise en relation pour voyageurs solos
 
-**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : chacun déclare ses propres voyages ou ses disponibilités sur place, pour être ensuite mis en relation avec des profils compatibles (matching à venir).
+**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : chacun déclare ses propres voyages ou ses disponibilités sur place, puis découvre des profils compatibles et leur demande un contact (messagerie à venir).
 
 Stack : **Next.js 16** (frontend) · **Express 5** (backend) · **MongoDB 7**
 
@@ -146,8 +146,8 @@ solowithpeace/
 │   ├── __tests__/                  # Tests Jest + Supertest
 │   ├── db/                         # Connexion MongoDB + script seed
 │   ├── metrics.js                  # Métriques applicatives (/metrics)
-│   ├── models/                     # Schémas Mongoose (User, Trip, Testimonial, jetons)
-│   ├── routes/                     # Handlers Express (auth, users, trips, testimonials, flags)
+│   ├── models/                     # Schémas Mongoose (User, Trip, Matching, jetons)
+│   ├── routes/                     # Handlers Express (auth, users, trips, matchings, flags)
 │   ├── app.js                      # Configuration Express + middleware
 │   ├── index.js                    # Point d'entrée serveur
 │   └── Dockerfile                  # Multi-stage : development / production
@@ -243,9 +243,8 @@ Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige
 |---------|----------|------|-------------|
 | `GET` | `/api/users/me` | Bearer JWT | Profil courant |
 | `PATCH` | `/api/users/me` | Bearer JWT | Modifier rôle, intérêts, préférences, bio, disponibilités d'un local ; terminer l'onboarding |
-| `GET` | `/api/users/:id` | Bearer JWT | Profil visible par les membres |
 
-Erreurs : `{ code, message, details }`. Les anciennes routes (témoignages, flags) renvoient encore `{ error }`.
+Erreurs : `{ code, message, details }`. Les routes des feature flags renvoient encore `{ error }`.
 
 ### Voyages personnels
 
@@ -256,14 +255,17 @@ Réservés à leur propriétaire : le voyage d'un autre membre répond 404.
 | `GET` | `/api/trips` | Bearer JWT | Mes voyages |
 | `POST` | `/api/trips` | Bearer JWT (voyageur) | Déclarer un voyage (destination, startDate, endDate) |
 | `GET` | `/api/trips/:id` | Bearer JWT | Détail |
+| `GET` | `/api/trips/:id/matches` | Bearer JWT | Profils compatibles (score ≥ 40) |
 | `PUT` | `/api/trips/:id` | Bearer JWT | Modifier |
 | `DELETE` | `/api/trips/:id` | Bearer JWT | Supprimer |
 
-### Témoignages
+### Demandes de contact
 
 | Méthode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
-| `GET` | `/api/testimonials` | Non | Lister tous les témoignages |
+| `GET` | `/api/matchings` | Bearer JWT | Demandes envoyées et reçues |
+| `POST` | `/api/matchings` | Bearer JWT, email confirmé | Demander un contact (tripId, userId) |
+| `PATCH` | `/api/matchings/:id` | Destinataire | Répondre (`accepted` ou `declined`) |
 
 ### Système
 
@@ -296,8 +298,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 116/116 | **96%** |
-| Frontend | 89/89 | **97%** (modules critiques) |
+| Backend | 151/151 | **98%** |
+| Frontend | 101/101 | **98%** (modules critiques) |
 
 ### Architecture des tests
 
@@ -307,11 +309,10 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 |---------|-------------------|
 | `health.test.js` | `/api/health` retourne OK, 404 sur route inconnue |
 | `auth.test.js` | Inscription, connexion, sessions et rejeu, mot de passe oublié, confirmation email, Google |
-| `users.test.js` | Profil public, profil courant, onboarding |
+| `users.test.js` | Profil courant, onboarding |
 | `security.test.js` | Limitation des requêtes, en-têtes, envoi des emails |
 | `trips.test.js` | Création, droits d'accès, dates, chevauchements, suppression automatique, villes |
-| `testimonials.test.js` | Listing, structure des champs |
-| `adminRoutes.test.js` | Droits admin et CRUD des témoignages |
+| `matching.test.js` | Score, conditions de compatibilité, demandes de contact, cohérence avec les voyages |
 
 Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-server`) pour une isolation totale — aucune donnée de test ne persiste.
 

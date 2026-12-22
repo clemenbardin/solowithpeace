@@ -6,8 +6,8 @@ export const metadata: Metadata = { title: 'Politique de confidentialité — So
 const SECTIONS = [
   ['Données collectées', 'Votre nom, votre adresse email, votre rôle, vos centres d’intérêt, vos préférences de rencontre, la bio que vous écrivez, vos voyages (ville et dates) ou, si vous êtes sur place, votre ville et vos jours disponibles. Votre mot de passe est conservé uniquement sous forme hachée.'],
   ['Utilisation', 'Ces données servent à gérer votre compte et à vous proposer des profils compatibles.'],
-  ['Ce que voient les autres', 'Votre nom, votre rôle, vos centres d’intérêt et votre bio sont visibles par les membres connectés. Votre email, vos préférences et vos voyages ne le sont pas.'],
-  ['Durée de conservation', 'Un voyage est supprimé automatiquement 30 jours après sa fin. Vous pouvez aussi le supprimer à tout moment.'],
+  ['Ce que voient les autres', 'Votre prénom, vos initiales, votre rôle, vos centres d’intérêt et votre bio sont proposés aux membres compatibles, avec les seuls jours où vous êtes dans la même ville. Votre nom complet, votre email, vos préférences et vos autres dates ne sont jamais affichés.'],
+  ['Durée de conservation', 'Un voyage et les demandes de contact liées sont supprimés automatiquement 30 jours après la fin. Vous pouvez aussi le supprimer à tout moment.'],
   ['Cookies', 'Un seul cookie, indispensable, garde votre session ouverte pendant 7 jours. Si vous utilisez la connexion Google, Google peut déposer ses propres cookies.'],
 ];
 

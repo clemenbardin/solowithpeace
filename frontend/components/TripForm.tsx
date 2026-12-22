@@ -27,9 +27,7 @@ export default function TripForm({ trip, onSaved }: { trip?: Trip; onSaved: (tri
         setError(await errorMessage(res));
         return;
       }
-      const saved: Trip = await res.json();
-      if (!trip) setForm(EMPTY);
-      onSaved(saved);
+      onSaved(await res.json());
     } catch {
       setError('Connexion au serveur impossible. Réessayez.');
     } finally {

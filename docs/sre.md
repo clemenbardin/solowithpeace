@@ -102,5 +102,6 @@ Les alertes sont basées sur des **symptômes** (ce que ressent l'utilisateur), 
 | `http_requests_total{status_code=~"5.."}` | Golden Signals | Erreurs serveur — > 5% → alerte critique |
 | `swp_http_active_connections` | Golden Signals | Saturation — hausse sans baisse → fuite de connexions |
 | `swp_auth_success_total` | Business | Activité utilisateurs — chute soudaine = problème auth |
+| `swp_contact_requests_total` | Business | Demandes de contact |
 | `swp_trips_created_total` | Business | Voyages déclarés — indicateur santé fonctionnelle |
 | Error budget restant | SLO | < 25% → vigilance ; 0% → SLO violé ce mois |

@@ -23,13 +23,6 @@ export default function AdminPage() {
 
   const adminSections = [
     {
-      title: 'Gestion des Témoignages',
-      description: 'Gérer les avis et témoignages des clients',
-      href: '/admin/testimonials',
-      icon: '⭐',
-      color: 'from-amber-500/20 to-amber-600/10',
-    },
-    {
       title: 'Feature Flags',
       description: 'Contrôler les fonctionnalités activées',
       href: '/admin/feature-flags',

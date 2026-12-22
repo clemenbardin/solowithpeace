@@ -27,4 +27,17 @@ const sendPasswordReset = (user, token) => send({
   text: `Choisissez un nouveau mot de passe (lien valable 1 heure) :\n${appUrl()}/reinitialisation?token=${token}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.`,
 });
 
-module.exports = { sendVerification, sendPasswordReset };
+// Ni nom ni texte saisi par l'autre membre : il pourrait s'en servir pour glisser un lien dans l'email.
+const sendContactRequest = (user) => send({
+  to: user.email,
+  subject: 'Nouvelle demande de contact',
+  text: `Un voyageur souhaite vous rencontrer. Vous êtes libre d'accepter ou de refuser :\n${appUrl()}/contacts`,
+});
+
+const sendContactAccepted = (user) => send({
+  to: user.email,
+  subject: 'Votre demande de contact est acceptée',
+  text: `Bonne nouvelle, votre demande a été acceptée :\n${appUrl()}/contacts`,
+});
+
+module.exports = { sendVerification, sendPasswordReset, sendContactRequest, sendContactAccepted };

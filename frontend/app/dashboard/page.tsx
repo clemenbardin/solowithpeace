@@ -8,7 +8,9 @@ import MemberShell from '../../components/MemberShell';
 import TripList from '../../components/TripList';
 import type { AuthUser } from '../../context/AuthContext';
 import { useMember } from '../../lib/useMember';
-import { useTrips } from '../../lib/useTrips';
+import type { Contact } from '../../lib/matches';
+import type { Trip } from '../../lib/trips';
+import { useApiData } from '../../lib/useApiData';
 
 function Card({ title, action, children }: { title: string; action: { href: string; label: string }; children: ReactNode }) {
   return (
@@ -23,7 +25,7 @@ function Card({ title, action, children }: { title: string; action: { href: stri
 }
 
 function TravellerCard() {
-  const { trips, error } = useTrips(true);
+  const { data: trips, error } = useApiData<Trip[]>('/api/trips');
   const next = trips?.filter((trip) => trip.status !== 'completed').slice(0, 3) ?? [];
   return (
     <Card title="Prochains voyages" action={{ href: '/voyages', label: trips?.length ? 'Tout gérer' : 'Ajouter un voyage' }}>
@@ -51,6 +53,17 @@ function LocalCard({ local }: { local: AuthUser['local'] }) {
   );
 }
 
+function RequestsCard() {
+  const { data: contacts } = useApiData<Contact[]>('/api/matchings');
+  const waiting = contacts?.filter(({ status, direction }) => status === 'pending' && direction === 'received').length ?? 0;
+  if (!waiting) return null;
+  return (
+    <Card title={waiting === 1 ? 'Une demande de contact' : `${waiting} demandes de contact`} action={{ href: '/contacts', label: 'Répondre' }}>
+      <p className="text-zinc-700">Quelqu’un souhaite vous rencontrer. Vous êtes libre d’accepter ou de refuser.</p>
+    </Card>
+  );
+}
+
 export default function DashboardPage() {
   const user = useMember();
   if (!user) return null;
@@ -58,6 +71,7 @@ export default function DashboardPage() {
   return (
     <MemberShell user={user} title={`Bonjour ${user.name.split(' ')[0]}`}>
       {!user.emailVerified && <EmailVerificationBanner email={user.email} />}
+      {user.role !== 'Admin' && <RequestsCard />}
       {user.role === 'Voyageur' && <TravellerCard />}
       {user.role === 'Local' && <LocalCard local={user.local} />}
       {user.role !== 'Admin' && (
@@ -67,7 +81,7 @@ export default function DashboardPage() {
       )}
       {user.role === 'Admin' && (
         <Card title="Administration" action={{ href: '/admin', label: 'Ouvrir' }}>
-          <p className="text-zinc-700">Gérez les témoignages et les fonctionnalités activées.</p>
+          <p className="text-zinc-700">Gérez les fonctionnalités activées.</p>
         </Card>
       )}
     </MemberShell>

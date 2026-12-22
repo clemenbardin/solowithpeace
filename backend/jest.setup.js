@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const bcrypt = require('bcryptjs');
 const User = require('./models/User');
-const Testimonial = require('./models/Testimonial');
 const FeatureFlag = require('./models/FeatureFlag');
 
 jest.setTimeout(600000);
@@ -37,32 +36,8 @@ async function seedTestData() {
     interests: ['Rencontres', 'Gastronomie'],
   });
 
-  await Testimonial.create([
-    {
-      author_name: 'Alex Fontaine',
-      author_initials: 'AF',
-      author_color: 'emerald',
-      quote_title: 'Une expérience fantastique',
-      quote_body: 'Je me suis senti totalement accompagné du début à la fin.',
-      subtitle: 'Alex • Japon culturel',
-    },
-    {
-      author_name: 'Maya Koulibaly',
-      author_initials: 'MK',
-      author_color: 'sky',
-      quote_title: 'Rencontres inoubliables',
-      quote_body: "Le voyage était super bien organisé et j'ai fait de nouveaux amis.",
-      subtitle: 'Maya • Safari en Tanzanie',
-    },
-  ]);
-
   await FeatureFlag.create([
     {
-      key: 'enable_testimonials_banner',
-      name: 'Bannière témoignages',
-      description: 'Affiche une bannière spéciale quand les témoignages sont actifs.',
-      enabled: true,
-    },    {
       key: 'maintenance_mode',
       name: 'Maintenance Mode',
       description: 'Enable maintenance mode to restrict access',

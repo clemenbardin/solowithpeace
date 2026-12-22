@@ -30,8 +30,12 @@ const trip = z.strictObject({ destination: city, startDate: day('Date d’arriv�
   .refine(({ startDate, endDate }) => daysBetween(startDate, endDate) <= MAX_TRIP_DAYS, { path: ['endDate'], error: `Un voyage dure ${MAX_TRIP_DAYS} jours au maximum` })
   .refine(({ startDate }) => startDate <= addDays(today(), 730), { path: ['startDate'], error: 'Choisissez une date dans les deux ans' });
 
+const objectIdString = z.string({ error: 'Identifiant requis' }).regex(/^[a-f\d]{24}$/i, 'Identifiant invalide');
+
 module.exports = {
   trip,
+  createMatching: z.strictObject({ tripId: objectIdString, userId: objectIdString }),
+  answerMatching: z.strictObject({ status: z.enum(['accepted', 'declined'], { error: 'Réponse inconnue' }) }),
   register: z.object({ email, password: newPassword, name, consent }),
   login: z.object({ email, password: z.string({ error: 'Mot de passe requis' }).min(1, 'Mot de passe requis').max(200, 'Mot de passe invalide') }),
   google: z.object({ idToken: z.string({ error: 'idToken Google requis' }).min(1, 'idToken Google requis').max(5000, 'idToken invalide'), consent: z.boolean().optional() }),
@@ -52,5 +56,5 @@ module.exports = {
     consent: consent.optional(),
     completeOnboarding: z.literal(true).optional(),
   }),
-  objectId: z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, 'Identifiant invalide') }),
+  objectId: z.object({ id: objectIdString }),
 };

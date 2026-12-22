@@ -4,6 +4,7 @@ const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
 const { buildInitials, ownProfile } = require('../services/profile');
+const { removePendingLocalMatchings } = require('../services/matching');
 const { resolveCity } = require('../lib/cities');
 const { ApiError } = require('../lib/errors');
 const { INTERESTS, CONSENT_VERSION } = require('../constants/profile');
@@ -33,6 +34,7 @@ router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, re
   const user = await User.findById(req.user.id);
   if (!user) {throw notFound();}
 
+  const before = { role: user.role, cityKey: user.local?.cityKey };
   user.set(changes);
   if (changes.name) {user.avatar_initials = buildInitials(changes.name);}
   if (role) {
@@ -51,14 +53,9 @@ router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, re
     user.onboardingCompletedAt ??= new Date();
   }
   await user.save();
+  // Des demandes reçues pour une ville ou un rôle quittés n'ont plus de sens.
+  if (before.role !== user.role || before.cityKey !== user.local?.cityKey) {await removePendingLocalMatchings(user._id);}
   res.json(ownProfile(user));
-});
-
-router.get('/:id', verifyToken, validate(schemas.objectId, 'params'), async (req, res) => {
-  const user = await User.findById(req.valid.params.id)
-    .select('name role avatar_initials bio country languages interests createdAt');
-  if (!user) {throw notFound();}
-  res.json(user);
 });
 
 module.exports = router;

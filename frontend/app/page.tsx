@@ -1,63 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 
-type Testimonial = {
-  id: string;
-  author_name: string;
-  author_initials: string;
-  author_color: string;
-  quote_title: string;
-  quote_body: string;
-  subtitle: string;
-};
-
-type FeatureFlag = {
-  key: string;
-  name: string;
-  description: string;
-  enabled: boolean;
-};
-
-const ICON_COLORS: Record<string, string> = {
-  emerald: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  sky: 'bg-sky-500/15 text-sky-700 border-sky-500/20',
-  amber: 'bg-amber-500/15 text-amber-700 border-amber-500/20',
-  rose: 'bg-rose-500/15 text-rose-700 border-rose-500/20',
-  indigo: 'bg-indigo-500/15 text-indigo-700 border-indigo-500/20',
-};
-
 const STEPS = [
   { title: 'Décrivez-vous', text: 'Vos centres d’intérêt, vos horaires, la taille de groupe qui vous convient.' },
   { title: 'Indiquez où et quand', text: 'Votre ville et vos dates si vous voyagez, vos jours libres si vous êtes sur place.' },
-  { title: 'Gardez le contrôle', text: 'Vos voyages restent privés et sont supprimés 30 jours après votre départ.' },
+  { title: 'Choisissez vos rencontres', text: 'Vous voyez les profils compatibles. Rien ne s’ouvre tant que les deux personnes ne sont pas d’accord.' },
 ];
 
 export default function Home() {
   const { user, logout, loading } = useAuth();
   const router = useRouter();
-
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
-  const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>({});
-  const [dataLoading, setDataLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      fetch('/api/testimonials').then((r) => r.json()),
-      fetch('/api/flags').then((r) => r.json()),
-    ])
-      .then(([tm, flags]) => {
-        setTestimonials(Array.isArray(tm) ? tm.slice(0, 4) : []);
-        if (Array.isArray(flags)) {
-          setFeatureFlags(Object.fromEntries(flags.map((flag: FeatureFlag) => [flag.key, flag.enabled])));
-        }
-      })
-      .catch(console.error)
-      .finally(() => setDataLoading(false));
-  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -81,7 +36,6 @@ export default function Home() {
 
           <nav className="hidden items-center gap-6 text-sm font-medium sm:flex">
             <a className="hover:text-zinc-700 transition-colors" href="#fonctionnement">Fonctionnement</a>
-            <a className="hover:text-zinc-700 transition-colors" href="#temoignages">Témoignages</a>
           </nav>
 
           {user?.role === 'Admin' && (
@@ -196,15 +150,6 @@ export default function Home() {
           </div>
         </section>
 
-        {featureFlags.enable_testimonials_banner && (
-          <section className="mx-auto max-w-6xl px-4">
-            <div className="rounded-3xl border border-sky-200 bg-sky-50 p-5 text-sky-900 shadow-sm">
-              <p className="text-sm font-semibold">Nouveau</p>
-              <p className="mt-2 text-base">Les témoignages sont maintenant mis en avant par un badge dynamique.</p>
-            </div>
-          </section>
-        )}
-
         {/* Fonctionnement */}
         <section id="fonctionnement" className="mx-auto w-full max-w-6xl px-4">
           <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Comment ça marche</h2>
@@ -216,48 +161,6 @@ export default function Home() {
               </li>
             ))}
           </ol>
-        </section>
-
-        {/* Témoignages */}
-        <section id="temoignages" className="mx-auto w-full max-w-6xl px-4">
-          <div className="rounded-3xl border border-zinc-200 bg-white/70 px-6 py-8 shadow-sm sm:px-10">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-7">
-              <div>
-                <p className="text-sm font-semibold text-zinc-600">Témoignages de Voyageurs</p>
-                <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Ce qu&apos;ils en disent</h2>
-              </div>
-              <span className="text-sm text-zinc-600">Des aventures qui font du bien.</span>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2">
-              {dataLoading
-                ? Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="rounded-2xl border border-zinc-200 bg-white/80 p-6 shadow-sm animate-pulse">
-                      <div className="flex items-start gap-4">
-                        <div className="h-12 w-12 rounded-full bg-zinc-200/60 shrink-0" />
-                        <div className="flex-1 flex flex-col gap-2">
-                          <div className="h-4 bg-zinc-200/60 rounded w-3/4" />
-                          <div className="h-3 bg-zinc-200/40 rounded w-full" />
-                          <div className="h-3 bg-zinc-200/40 rounded w-2/3" />
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                : testimonials.map((t) => (
-                    <article key={t.id} className="rounded-2xl border border-zinc-200 bg-white/80 p-6 shadow-sm">
-                      <div className="flex items-start gap-4">
-                        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border font-extrabold text-sm ${ICON_COLORS[t.author_color] || ICON_COLORS.emerald}`}>
-                          {t.author_initials}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-extrabold">&quot;{t.quote_title}&quot;</p>
-                          <p className="mt-1 text-sm text-zinc-700">&quot;{t.quote_body}&quot;</p>
-                          <div className="mt-3 text-xs font-semibold text-zinc-600">{t.subtitle}</div>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-            </div>
-          </div>
         </section>
 
         {/* CTA inscription */}

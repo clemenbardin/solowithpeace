@@ -16,7 +16,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 ┌───────────────────────────────▼────────────────────────────────────┐
 │  FRONTEND  —  Next.js 16 (App Router, TypeScript)                  │
 │                                                                    │
-│   app/page.tsx          → Page d'accueil (présentation, tém.)      │
+│   app/page.tsx          → Page d'accueil (présentation)            │
 │   app/login/            → Authentification                         │
 │   app/register/         → Inscription                              │
 │   app/dashboard/        → Espace utilisateur                       │
@@ -32,7 +32,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   POST /api/auth/register|login → Authentification JWT             │
 │   GET  /api/users/me            → Profil (Bearer token)            │
 │   /api/trips                    → Mes voyages (JWT)                │
-│   GET  /api/testimonials        → Témoignages                      │
+│   /api/matchings                → Demandes de contact (JWT)        │
 │                                                                    │
 │   middleware/metrics.js  → prom-client (Golden Signals + métier)   │
 └─────────────────────┬──────────────────────────────────────────────┘
@@ -42,7 +42,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │                                                                    │
 │   Collection users        → Comptes utilisateurs                   │
 │   Collection trips        → Voyages personnels                     │
-│   Collection testimonials → Témoignages voyageurs                  │
+│   Collection matchings    → Demandes de contact                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 

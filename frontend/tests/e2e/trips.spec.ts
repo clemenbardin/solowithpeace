@@ -11,19 +11,20 @@ const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toIS
 
 test('un voyageur ajoute, modifie et supprime un voyage', async ({ page }) => {
   await login(page, 'alice@example.com', 'alice123');
-  await page.getByRole('link', { name: 'Mes voyages' }).click();
+  await page.getByRole('link', { name: 'Voyages', exact: true }).click();
 
   await page.getByLabel('Ville').fill('warsaw');
   await page.getByLabel('Arrivée').fill(inDays(200));
   await page.getByLabel('Départ').fill(inDays(204));
   await page.getByRole('button', { name: 'Ajouter ce voyage' }).click();
 
-  await page.getByRole('link', { name: /Varsovie/ }).click(); // nom normalisé
-  await expect(page.getByRole('heading', { name: 'Varsovie' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Varsovie' })).toBeVisible(); // nom normalisé
+  await page.getByText('Modifier la ville ou les dates').click();
   await page.getByLabel('Ville').fill('Budapest');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
   await page.getByRole('link', { name: /Budapest/ }).click();
+  await expect(page.getByRole('heading', { name: 'Budapest' })).toBeVisible();
   await page.getByRole('button', { name: 'Supprimer ce voyage' }).click();
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(page).toHaveURL(/voyages$/);
@@ -32,8 +33,8 @@ test('un voyageur ajoute, modifie et supprime un voyage', async ({ page }) => {
 });
 
 test('un local se met en pause', async ({ page }) => {
-  await login(page, 'amina@example.com', 'amina123');
-  await page.getByRole('link', { name: 'Mes disponibilités' }).click();
+  await login(page, 'karim@example.com', 'karim123');
+  await page.getByRole('link', { name: 'Disponibilités', exact: true }).click();
   await page.getByLabel(/Me proposer/).uncheck();
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Vos disponibilités sont enregistrées.')).toBeVisible();

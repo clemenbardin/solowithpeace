@@ -5,16 +5,10 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
-const Testimonial = require('../models/Testimonial');
+const Matching = require('../models/Matching');
 const FeatureFlag = require('../models/FeatureFlag');
 
 const FEATURE_FLAGS = [
-  {
-    key: 'enable_testimonials_banner',
-    name: 'Bannière témoignages',
-    description: 'Affiche une bannière spéciale quand les témoignages sont actifs.',
-    enabled: true,
-  },
   {
     key: 'maintenance_mode',
     name: 'Maintenance Mode',
@@ -24,7 +18,7 @@ const FEATURE_FLAGS = [
 ];
 
 async function ensureIndexes() {
-  const models = [User, RefreshToken, EmailToken, Trip, Testimonial, FeatureFlag];
+  const models = [User, RefreshToken, EmailToken, Trip, Matching, FeatureFlag];
   for (const model of models) {
     await model.syncIndexes();
     console.log(`[Migrate] Index synchronisés : ${model.collection.name}`);
@@ -32,7 +26,8 @@ async function ensureIndexes() {
 }
 
 async function ensureFeatureFlags() {
-  await FeatureFlag.deleteOne({ key: 'show_exclusive_trips' }); // liée aux voyages de groupe, retirés
+  // Fonctionnalités retirées : voyages de groupe et témoignages
+  await FeatureFlag.deleteMany({ key: { $in: ['show_exclusive_trips', 'enable_testimonials_banner'] } });
   for (const flag of FEATURE_FLAGS) {
     await FeatureFlag.updateOne(
       { key: flag.key },

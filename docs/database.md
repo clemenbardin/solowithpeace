@@ -58,22 +58,24 @@ Le statut (`upcoming`, `ongoing`, `completed`) est calculé à partir des dates.
 
 > Les anciens voyages de groupe éventuellement présents dans la collection n'ont pas d'`owner` : l'API les ignore. Ils ne sont pas supprimés automatiquement, pas plus que l'ancienne collection `activities`.
 
-### `testimonials`
+### `matchings`
 
-Témoignages de voyageurs affichés sur la page d'accueil.
+Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas stockées.
 
-| Champ | Type | Contraintes | Description |
-|-------|------|-------------|-------------|
-| `_id` | ObjectId | auto | Identifiant unique |
-| `author_name` | String | required | Nom complet de l'auteur |
-| `author_initials` | String | required | Initiales (ex: `"JD"`) |
-| `author_color` | String | default: `'emerald'` | Couleur avatar |
-| `quote_title` | String | required | Titre du témoignage |
-| `quote_body` | String | required | Corps du témoignage |
-| `subtitle` | String | — | Sous-titre optionnel |
-| `createdAt` | Date | auto | Date de création |
+| Champ | Type | Description |
+|-------|------|-------------|
+| `key` | String, unique | Les deux voyages triés, ou `voyage:local:membre` : une seule demande possible, quel que soit celui qui la fait |
+| `requester`, `recipient` | ObjectId → `User` | Demandeur, destinataire |
+| `requesterTrip`, `recipientTrip` | ObjectId → `Trip` | `recipientTrip` absent si le destinataire est un local |
+| `city`, `startDate`, `endDate` | String, Date | Ville et jours communs |
+| `score` | Number | 40 à 100, au moment de la demande |
+| `status` | String | `pending`, `accepted`, `declined` |
 
-**Tri par défaut :** `{ createdAt: 1 }` (ordre chronologique)
+**Index :** `{ key }` unique, demandeur, destinataire, voyages, TTL 30 jours après `endDate`.
+
+**Score** (`services/scoring.js`) : intérêts 60 %, préférences 25 % (horaires, activités, taille de groupe à parts égales), type de profil 15 % (local : 15 points, voyageur : 7,5 — choix de l'équipe, le CDC ne le précise pas). Conditions préalables : même ville, jours communs, au moins un intérêt partagé, profil complet, email confirmé.
+
+> Les anciennes collections `testimonials` et `activities` ne sont plus utilisées ni supprimées automatiquement.
 
 ---
 
@@ -89,7 +91,7 @@ docker compose exec backend npm run seed
 docker compose exec backend npm run seed:reset
 ```
 
-Le script insère : **5 comptes fixes** et des voyageurs générés, un **voyage personnel** par voyageur, **4 témoignages**.
+Le script insère : **8 comptes fixes** et des voyageurs générés, un **voyage personnel** par voyageur. Alice, Léa et Thomas sont à Barcelone aux mêmes dates, avec Amina sur place.
 
 ### Comptes de test
 
@@ -98,8 +100,11 @@ Le script insère : **5 comptes fixes** et des voyageurs générés, un **voyage
 | admin@admin.com | admin | Admin |
 | alice@example.com | alice123 | Voyageur |
 | bob@example.com | bob123 | Voyageur |
+| lea@example.com | lea123 | Voyageur |
+| thomas@example.com | thomas123 | Voyageur |
 | user@user.com | user | Voyageur |
-| amina@example.com | amina123 | Local |
+| amina@example.com | amina123 | Local (Barcelone) |
+| karim@example.com | karim123 | Local (Lyon) |
 
 ### Voyages de test
 

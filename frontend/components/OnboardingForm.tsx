@@ -114,7 +114,7 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
                 aria-describedby="bio-hint"
                 className="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-300"
               />
-              <p id="bio-hint" className="mt-1 text-xs text-zinc-600">{bio.length}/500. Les autres membres peuvent la lire : n’y mettez ni adresse, ni téléphone.</p>
+              <p id="bio-hint" className="mt-1 text-xs text-zinc-600">{bio.length}/500. Les membres compatibles peuvent la lire : n’y mettez ni adresse, ni téléphone.</p>
             </div>
             {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
           </>

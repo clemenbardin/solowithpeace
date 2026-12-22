@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
+import MatchSuggestionList from '../../../components/MatchSuggestionList';
 import MemberShell from '../../../components/MemberShell';
 import TripForm from '../../../components/TripForm';
 import { apiFetch, errorMessage } from '../../../lib/api';
@@ -51,10 +52,14 @@ export default function TripPage() {
       <FormError message={error} />
       {trip && <p className="-mt-6 text-zinc-700">{formatStay(trip)}</p>}
       {trip && trip.status !== 'completed' && (
-        <section className="rounded-3xl border border-zinc-200 bg-white/80 p-6 sm:p-8">
-          <h2 className="mb-5 text-xl font-bold">Modifier</h2>
-          <TripForm trip={trip} onSaved={() => router.push('/voyages')} />
-        </section>
+        <>
+          {user.role === 'Voyageur' && <MatchSuggestionList tripId={trip.id} />}
+          <details className="rounded-3xl border border-zinc-200 bg-white/80 p-6 sm:p-8">
+            <summary className="cursor-pointer text-lg font-bold">Modifier la ville ou les dates</summary>
+            <p className="mb-5 mt-2 text-sm text-zinc-600">Les demandes en attente qui ne correspondent plus seront retirées.</p>
+            <TripForm trip={trip} onSaved={() => router.push('/voyages')} />
+          </details>
+        </>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
         <Link href="/voyages" className="py-2 underline underline-offset-4">Retour à mes voyages</Link>

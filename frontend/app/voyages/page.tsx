@@ -1,19 +1,22 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { FormError } from '../../components/AuthShell';
 import AvailabilityForm from '../../components/AvailabilityForm';
 import MemberShell from '../../components/MemberShell';
 import TripForm from '../../components/TripForm';
 import TripList from '../../components/TripList';
 import { useMember } from '../../lib/useMember';
-import { useTrips } from '../../lib/useTrips';
+import type { Trip } from '../../lib/trips';
+import { useApiData } from '../../lib/useApiData';
 
 const CARD = 'rounded-3xl border border-zinc-200 bg-white/80 p-6 sm:p-8';
 
 export default function TripsPage() {
   const user = useMember();
   const isTraveller = user?.role === 'Voyageur';
-  const { trips, error, reload } = useTrips(isTraveller);
+  const { data: trips, error } = useApiData<Trip[]>(isTraveller ? '/api/trips' : null);
+  const router = useRouter();
 
   if (!user) return null;
 
@@ -43,7 +46,7 @@ export default function TripsPage() {
       )}
       <section className={CARD}>
         <h2 className="mb-5 text-xl font-bold">Ajouter un voyage</h2>
-        <TripForm onSaved={reload} />
+        <TripForm onSaved={(trip) => router.push(`/voyages/${trip.id}`)} />
       </section>
       {past.length > 0 && (
         <section>

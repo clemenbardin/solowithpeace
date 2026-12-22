@@ -4,6 +4,7 @@ const User = require('../models/User');
 const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
+const { findMatches, presentPerson, syncMatchings, removeTripMatchings } = require('../services/matching');
 const { resolveCity } = require('../lib/cities');
 const { toDay, fromDay, today, addDays } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
@@ -90,6 +91,23 @@ router.get('/:id', async (req, res) => {
   res.json(present(trip));
 });
 
+router.get('/:id/matches', async (req, res) => {
+  const [trip, user] = await Promise.all([
+    Trip.findOne({ _id: req.params.id, owner: req.user.id }),
+    User.findById(req.user.id),
+  ]);
+  if (!trip || !user) {throw notFound();}
+  const matches = user.role === 'Voyageur' ? await findMatches(trip, user) : [];
+  res.json(matches.map(({ user: person, stay, weekdays, score, sharedInterests, matching }) => ({
+    person: presentPerson(person),
+    score,
+    sharedInterests,
+    ...stay,
+    weekdays: weekdays || null,
+    contact: matching ? { status: matching.status, direction: matching.requester.equals(user._id) ? 'sent' : 'received' } : null,
+  })));
+});
+
 router.put('/:id', validate(schemas.trip), async (req, res) => {
   const trip = await Trip.findOne({ _id: req.params.id, owner: req.user.id });
   if (!trip) {throw notFound();}
@@ -101,12 +119,14 @@ router.put('/:id', validate(schemas.trip), async (req, res) => {
   const fields = toFields(req.valid.body);
   await assertNoDuplicate(trip.owner, fields, trip._id);
   await trip.set(fields).save();
+  await syncMatchings(trip);
   res.json(present(trip));
 });
 
 router.delete('/:id', async (req, res) => {
   const { deletedCount } = await Trip.deleteOne({ _id: req.params.id, owner: req.user.id });
   if (!deletedCount) {throw notFound();}
+  await removeTripMatchings(req.params.id);
   res.status(204).end();
 });
 

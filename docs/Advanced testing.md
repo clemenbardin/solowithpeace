@@ -15,7 +15,7 @@ L’objectif de la phase 3 est de compléter la stratégie de tests, de mettre e
   - `flags.test.js`
   - `health.test.js`
   - `trips.test.js`
-  - `testimonials.test.js`
+  - `matching.test.js`
 - Ces tests couvrent les routes principales et vérifient la logique métier du backend.
 
 ### Setup / Teardown et isolation
@@ -86,7 +86,6 @@ L’objectif de la phase 3 est de compléter la stratégie de tests, de mettre e
 
 ### Flags actives documentées
 
-- `enable_testimonials_banner`
 
 ## 5. Déploiement Continu (staging)
 

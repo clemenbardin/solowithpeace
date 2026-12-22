@@ -1,6 +1,5 @@
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const app = require('../app');
 const User = require('../models/User');
 
@@ -12,22 +11,6 @@ describe('/api/users', () => {
   beforeEach(async () => { user = await User.findOne({ email: 'user@user.com' }); });
 
   const patch = (body, as = user) => request(app).patch('/api/users/me').set('Authorization', bearer(as)).send(body);
-
-  const getUser = (id) => request(app).get(`/api/users/${id}`).set('Authorization', bearer(user));
-
-  it('retourne un profil public sans données privées', async () => {
-    await patch({ preferences: PREFERENCES });
-    expect((await request(app).get(`/api/users/${user._id}`)).status).toBe(401);
-    const res = await getUser(user._id);
-    expect(res.status).toBe(200);
-    expect(res.body.name).toBe(user.name);
-    ['email', 'password', 'preferences', 'consents', 'local'].forEach((field) => expect(res.body[field]).toBeUndefined());
-  });
-
-  it('distingue identifiant invalide et profil inconnu', async () => {
-    expect((await getUser('abc')).status).toBe(400);
-    expect((await getUser(new mongoose.Types.ObjectId())).status).toBe(404);
-  });
 
   it('retourne le profil courant', async () => {
     const res = await request(app).get('/api/users/me').set('Authorization', bearer(user));

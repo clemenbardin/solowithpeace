@@ -43,17 +43,16 @@ describe('Mes voyages', () => {
     expect(screen.getByText('Porto').closest('a')).toBeNull();
   });
 
-  it('ajoute un voyage, vide le formulaire et recharge la liste', async () => {
-    respond(reply(200, []), reply(201, UPCOMING), reply(200, [UPCOMING]));
+  it('ajoute un voyage puis ouvre ses suggestions', async () => {
+    respond(reply(200, []), reply(201, UPCOMING));
     render(<TripsPage />);
     await screen.findByText(/Aucun voyage à venir/);
     await userEvent.type(screen.getByLabelText('Ville'), 'Barcelone');
     setDate('Arrivée', '2099-06-12');
     setDate('Départ', '2099-06-15');
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter ce voyage' }));
-    expect(await screen.findByText('Du 12 juin au 15 juin 2099')).toBeInTheDocument();
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/voyages/t1'));
     expect(request(1)).toEqual(['POST', '/api/trips', { destination: 'Barcelone', startDate: '2099-06-12', endDate: '2099-06-15' }]);
-    expect(screen.getByLabelText('Ville')).toHaveValue('');
   });
 
   it('garde la saisie et affiche l’erreur de l’API', async () => {
@@ -114,24 +113,25 @@ describe('Disponibilités d’un local', () => {
 
 describe('Page d’un voyage', () => {
   it('modifie le voyage', async () => {
-    respond(reply(200, UPCOMING), reply(200, UPCOMING));
+    respond(reply(200, UPCOMING), reply(200, []), reply(200, UPCOMING));
     render(<TripPage />);
     await screen.findByText('Du 12 juin au 15 juin 2099');
     setDate('Départ', '2099-06-20');
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
-    expect(request(1)).toEqual(['PUT', '/api/trips/t1', { destination: 'Barcelone', startDate: '2099-06-12', endDate: '2099-06-20' }]);
+    expect(request(2)).toEqual(['PUT', '/api/trips/t1', { destination: 'Barcelone', startDate: '2099-06-12', endDate: '2099-06-20' }]);
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/voyages'));
   });
 
   it('demande confirmation avant de supprimer', async () => {
-    respond(reply(200, UPCOMING), reply(204));
+    respond(reply(200, UPCOMING), reply(200, []), reply(204));
     render(<TripPage />);
+    await screen.findByText(/Personne pour l’instant/);
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce voyage' }));
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));
-    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce voyage' }));
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect(global.fetch.mock.calls[1][1].method).toBe('DELETE');
+    expect(global.fetch.mock.calls[2][1].method).toBe('DELETE');
     await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/voyages'));
   });
 
@@ -143,7 +143,7 @@ describe('Page d’un voyage', () => {
   });
 
   it('permet d’allonger un séjour en cours sans changer l’arrivée', async () => {
-    respond(reply(200, ONGOING));
+    respond(reply(200, ONGOING), reply(200, []));
     render(<TripPage />);
     expect(await screen.findByLabelText('Arrivée')).toHaveAttribute('min', '2020-01-01');
   });
@@ -151,7 +151,7 @@ describe('Page d’un voyage', () => {
 
 describe('Tableau de bord', () => {
   it('montre les prochains voyages', async () => {
-    respond(reply(200, [PAST, UPCOMING]));
+    respond(reply(200, []), reply(200, [PAST, UPCOMING]));
     render(<DashboardPage />);
     expect(screen.getByRole('heading', { name: 'Bonjour Léa' })).toBeInTheDocument();
     expect(await screen.findByText('Barcelone')).toBeInTheDocument();
@@ -163,6 +163,7 @@ describe('Tableau de bord', () => {
     [{ city: 'Lyon', weekdays: ['Lundi', 'Mardi'], paused: true }, /en pause/],
     [{ city: 'Lyon', weekdays: ['Lundi'], paused: false }, /peut être proposé/],
   ])('résume les disponibilités d’un local : %j', (local, text) => {
+    respond(reply(200, []));
     mockAuth.user = { ...USER, role: 'Local', local };
     render(<DashboardPage />);
     expect(screen.getByText(text)).toBeInTheDocument();

@@ -7,8 +7,10 @@ import { useAuth, type AuthUser } from '../context/AuthContext';
 
 const linksFor = (role: string) => [
   { href: '/dashboard', label: 'Accueil' },
-  role === 'Admin' ? { href: '/admin', label: 'Administration' } : { href: '/voyages', label: role === 'Local' ? 'Mes disponibilités' : 'Mes voyages' },
-  { href: '/onboarding/etape-1', label: 'Mon profil' },
+  ...(role === 'Admin'
+    ? [{ href: '/admin', label: 'Administration' }]
+    : [{ href: '/voyages', label: role === 'Local' ? 'Disponibilités' : 'Voyages' }, { href: '/contacts', label: 'Contacts' }]),
+  { href: '/onboarding/etape-1', label: 'Profil' },
 ];
 
 export default function MemberShell({ user, title, children }: { user: AuthUser; title: string; children: ReactNode }) {
@@ -30,7 +32,7 @@ export default function MemberShell({ user, title, children }: { user: AuthUser;
                 key={href}
                 href={href}
                 aria-current={pathname === href ? 'page' : undefined}
-                className="shrink-0 rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-white aria-[current=page]:bg-zinc-900 aria-[current=page]:text-white"
+                className="shrink-0 rounded-full px-2.5 py-2 text-sm sm:px-3 font-semibold transition-colors hover:bg-white aria-[current=page]:bg-zinc-900 aria-[current=page]:text-white"
               >
                 {label}
               </Link>

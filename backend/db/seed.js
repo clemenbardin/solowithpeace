@@ -5,19 +5,13 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
-const Testimonial = require('../models/Testimonial');
+const Matching = require('../models/Matching');
 const FeatureFlag = require('../models/FeatureFlag');
 const assertSeedAllowed = require('./assertSeedAllowed');
 const { VOYAGEUR_COUNT, buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
 const { buildTrips } = require('./factories/tripFactory');
 
 const FEATURE_FLAGS = [
-  {
-    key: 'enable_testimonials_banner',
-    name: 'Bannière témoignages',
-    description: 'Affiche une bannière spéciale quand les témoignages sont actifs.',
-    enabled: true,
-  },
   {
     key: 'maintenance_mode',
     name: 'Maintenance Mode',
@@ -39,7 +33,7 @@ async function seed() {
     await RefreshToken.deleteMany({});
     await EmailToken.deleteMany({});
     await Trip.deleteMany({});
-    await Testimonial.deleteMany({});
+    await Matching.deleteMany({});
     await FeatureFlag.deleteMany({});
     console.log('[Seed] Collections vidées');
   }
@@ -59,17 +53,6 @@ async function seed() {
   if (await Trip.countDocuments({ owner: { $exists: true } }) === 0) {
     const trips = await Trip.insertMany(buildTrips(users.filter((user) => user.role === 'Voyageur')));
     console.log(`[Seed] ${trips.length} voyages personnels insérés`);
-  }
-
-  const testimonialCount = await Testimonial.countDocuments();
-  if (testimonialCount === 0) {
-    await Testimonial.insertMany([
-      { author_name: 'Alex Fontaine', author_initials: 'AF', author_color: 'emerald', quote_title: 'Super expérience !', quote_body: "J'ai rencontré des personnes incroyables. Le programme était clair et l'ambiance au top.", subtitle: 'Alex • Voyage en solo' },
-      { author_name: 'Maya Koulibaly', author_initials: 'MK', author_color: 'sky', quote_title: 'On a créé des souvenirs.', quote_body: 'De la rando aux soirées, tout était pensé pour faciliter les rencontres. Je recommande vraiment !', subtitle: 'Maya • Croisière & culture' },
-      { author_name: 'Thomas Renard', author_initials: 'TR', author_color: 'amber', quote_title: 'Une découverte totale.', quote_body: "Le Japon était sur ma liste depuis des années, mais je n'aurais jamais osé y aller seul. Merci SoloWithPeace !", subtitle: 'Thomas • Japon culturel' },
-      { author_name: 'Sara Petit', author_initials: 'SP', author_color: 'rose', quote_title: "Je reviens l'année prochaine !", quote_body: "L'organisation était parfaite, le groupe sympa. Bali était magique. Une retraite dont j'avais besoin.", subtitle: 'Sara • Retraite à Bali' },
-    ]);
-    console.log('[Seed] Témoignages insérés');
   }
 
   for (const flag of FEATURE_FLAGS) {
