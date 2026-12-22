@@ -9,5 +9,6 @@ module.exports = {
   TIME_SLOTS: ['Matin', 'Après-midi', 'Soirée'],
   ACTIVITY_TYPES: ['Café & discussion', 'Repas', 'Visite culturelle', 'Sortie nature', 'Activité sportive', 'Sortie nocturne'],
   GROUP_SIZES: ['En duo', 'Petit groupe', 'Grand groupe'],
+  WEEKDAYS: ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
   CONSENT_VERSION: '2026-12',
 };

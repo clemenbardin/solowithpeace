@@ -1,126 +1,113 @@
 const express = require('express');
 const Trip = require('../models/Trip');
-const { verifyToken, verifyAdmin } = require('../middleware/auth');
-const { tripsJoinedTotal } = require('../metrics');
+const User = require('../models/User');
+const schemas = require('../schemas');
+const validate = require('../middleware/validate');
+const { verifyToken } = require('../middleware/auth');
+const { resolveCity } = require('../lib/cities');
+const { toDay, fromDay, today, addDays } = require('../lib/dates');
+const { ApiError } = require('../lib/errors');
+const { tripsCreatedTotal } = require('../metrics');
 
 const router = express.Router();
 
-const EDITABLE_FIELDS = ['title', 'description', 'destination', 'start_date', 'end_date', 'category', 'gradient', 'accommodation'];
+const MAX_UPCOMING_TRIPS = 20;
 
-function pickEditable(body) {
-  return Object.fromEntries(EDITABLE_FIELDS.filter((key) => body[key] !== undefined).map((key) => [key, body[key]]));
+// Un voyage n'est visible que par son propriétaire ; pour les autres il n'existe pas.
+router.use(verifyToken);
+router.param('id', (req, res, next) => validate(schemas.objectId, 'params')(req, res, next));
+
+const notFound = () => new ApiError(404, 'TRIP_NOT_FOUND', 'Voyage non trouvé');
+
+function phaseOf(trip) {
+  if (toDay(trip.endDate) < today()) {return 'completed';}
+  return toDay(trip.startDate) > today() ? 'upcoming' : 'ongoing';
 }
 
-const isValidTotal = (total) => Number.isInteger(total) && total > 0;
+const present = (trip) => ({
+  id: trip._id,
+  destination: trip.destination,
+  startDate: toDay(trip.startDate),
+  endDate: toDay(trip.endDate),
+  status: phaseOf(trip),
+});
+
+const toFields = ({ destination, startDate, endDate }) => {
+  const { name, key } = resolveCity(destination);
+  return { destination: name, destinationKey: key, startDate: fromDay(startDate), endDate: fromDay(endDate) };
+};
+
+// Une tolérance d'un jour : « aujourd'hui » dépend du fuseau horaire du visiteur.
+function assertNotPast(startDate) {
+  if (startDate < addDays(today(), -1)) {
+    const message = 'La date d’arrivée est déjà passée';
+    throw new ApiError(400, 'VALIDATION_ERROR', message, [{ field: 'startDate', message }]);
+  }
+}
+
+async function assertNoDuplicate(owner, fields, ignoredId) {
+  const duplicate = await Trip.exists({
+    owner,
+    _id: { $ne: ignoredId },
+    destinationKey: fields.destinationKey,
+    startDate: { $lte: fields.endDate },
+    endDate: { $gte: fields.startDate },
+  });
+  if (duplicate) {
+    throw new ApiError(409, 'TRIP_OVERLAP', `Vous avez déjà un voyage à ${fields.destination} à ces dates`);
+  }
+}
 
 router.get('/', async (req, res) => {
-  try {
-    const { category, limit = 20 } = req.query;
-    const filter = category ? { category } : {};
-    const trips = await Trip.find(filter).sort({ createdAt: -1 }).limit(Number(limit));
-    res.json(trips);
-  } catch (err) {
-    console.error('[trips GET /]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
+  const trips = await Trip.find({ owner: req.user.id }).sort({ startDate: 1 });
+  res.json(trips.map(present));
+});
+
+router.post('/', validate(schemas.trip), async (req, res) => {
+  // Lu en base : le rôle inscrit dans le token peut dater de 15 minutes.
+  const user = await User.findById(req.user.id).select('role onboardingCompletedAt');
+  if (user?.role !== 'Voyageur') {
+    throw new ApiError(403, 'TRAVELLERS_ONLY', 'Seul un profil voyageur peut déclarer un voyage');
   }
+  if (!user.onboardingCompletedAt) {
+    throw new ApiError(403, 'ONBOARDING_REQUIRED', 'Complétez votre profil avant de déclarer un voyage');
+  }
+  assertNotPast(req.valid.body.startDate);
+  if (await Trip.countDocuments({ owner: user._id, endDate: { $gte: fromDay(today()) } }) >= MAX_UPCOMING_TRIPS) {
+    throw new ApiError(409, 'TOO_MANY_TRIPS', `Vous avez déjà ${MAX_UPCOMING_TRIPS} voyages à venir`);
+  }
+  const fields = toFields(req.valid.body);
+  await assertNoDuplicate(user._id, fields);
+
+  const trip = await Trip.create({ ...fields, owner: user._id });
+  tripsCreatedTotal.inc();
+  res.status(201).json(present(trip));
 });
 
 router.get('/:id', async (req, res) => {
-  try {
-    const trip = await Trip.findById(req.params.id)
-      .populate('created_by', 'name role avatar_initials')
-      .populate('members.user', 'name role avatar_initials');
-    if (!trip) {return res.status(404).json({ error: 'Voyage non trouvé' });}
-    res.json(trip);
-  } catch (err) {
-    console.error('[trips GET /:id]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
+  const trip = await Trip.findOne({ _id: req.params.id, owner: req.user.id });
+  if (!trip) {throw notFound();}
+  res.json(present(trip));
 });
 
-router.post('/:id/join', verifyToken, async (req, res) => {
-  try {
-    const trip = await Trip.findById(req.params.id);
-    if (!trip) {return res.status(404).json({ error: 'Voyage non trouvé' });}
-    if (trip.spots_left <= 0) {return res.status(400).json({ error: 'Plus de places disponibles' });}
-    const alreadyMember = trip.members.some((member) => member.user.toString() === req.user.id);
-    if (alreadyMember) {return res.status(400).json({ error: 'Vous avez déjà rejoint ce voyage' });}
-
-    // Conditions répétées dans la requête : deux inscriptions simultanées ne peuvent pas prendre la même place.
-    const updatedTrip = await Trip.findOneAndUpdate(
-      { _id: trip._id, spots_left: { $gt: 0 }, 'members.user': { $ne: req.user.id } },
-      {
-        $push: { members: { user: req.user.id } },
-        $inc: { spots_left: -1 },
-      },
-      { new: true }
-    ).populate('members.user', 'name role avatar_initials');
-    if (!updatedTrip) {return res.status(409).json({ error: 'Inscription impossible, veuillez réessayer' });}
-    tripsJoinedTotal.inc();
-    res.json({ message: 'Inscription confirmée', trip: updatedTrip });
-  } catch (err) {
-    console.error('[trips POST /:id/join]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
+router.put('/:id', validate(schemas.trip), async (req, res) => {
+  const trip = await Trip.findOne({ _id: req.params.id, owner: req.user.id });
+  if (!trip) {throw notFound();}
+  if (phaseOf(trip) === 'completed') {
+    throw new ApiError(409, 'TRIP_COMPLETED', 'Un voyage terminé ne peut plus être modifié');
   }
+  const { startDate } = req.valid.body;
+  if (startDate !== toDay(trip.startDate)) {assertNotPast(startDate);} // séjour en cours : l'arrivée reste valable
+  const fields = toFields(req.valid.body);
+  await assertNoDuplicate(trip.owner, fields, trip._id);
+  await trip.set(fields).save();
+  res.json(present(trip));
 });
 
-// Admin: create a trip
-router.post('/', verifyAdmin, async (req, res) => {
-  try {
-    const data = req.body || {};
-    if (!data.title || !data.destination) {
-      return res.status(400).json({ error: 'title et destination requis' });
-    }
-    const spots_total = data.spots_total ? Number(data.spots_total) : 8;
-    if (!isValidTotal(spots_total)) {
-      return res.status(400).json({ error: 'spots_total doit être un entier positif' });
-    }
-    const trip = await Trip.create({ ...pickEditable(data), spots_total, spots_left: spots_total, created_by: req.user.id });
-    res.status(201).json(trip);
-  } catch (err) {
-    console.error('[trips POST /]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Admin: update a trip
-router.put('/:id', verifyAdmin, async (req, res) => {
-  try {
-    const body = req.body || {};
-    const updates = pickEditable(body);
-    const existing = await Trip.findById(req.params.id);
-    if (!existing) { return res.status(404).json({ error: 'Voyage non trouvé' }); }
-
-    const filter = { _id: existing._id };
-    if (body.spots_total !== undefined) {
-      const memberCount = existing.members.length;
-      const spots_total = Number(body.spots_total);
-      if (!isValidTotal(spots_total) || spots_total < memberCount) {
-        return res.status(400).json({ error: `spots_total doit être un entier positif, au moins égal au nombre d'inscrits (${memberCount})` });
-      }
-      updates.spots_total = spots_total;
-      updates.spots_left = spots_total - memberCount;
-      filter.members = { $size: memberCount }; // échoue si quelqu'un s'inscrit entre-temps
-    }
-    const trip = await Trip.findOneAndUpdate(filter, { $set: updates }, { new: true, runValidators: true });
-    if (!trip) { return res.status(409).json({ error: 'Le voyage a changé entre-temps, veuillez réessayer' }); }
-    res.json(trip);
-  } catch (err) {
-    console.error('[trips PUT /:id]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-// Admin: delete a trip
-router.delete('/:id', verifyAdmin, async (req, res) => {
-  try {
-    const trip = await Trip.findByIdAndDelete(req.params.id);
-    if (!trip) { return res.status(404).json({ error: 'Voyage non trouvé' }); }
-    res.json({ message: 'Voyage supprimé' });
-  } catch (err) {
-    console.error('[trips DELETE /:id]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
+router.delete('/:id', async (req, res) => {
+  const { deletedCount } = await Trip.deleteOne({ _id: req.params.id, owner: req.user.id });
+  if (!deletedCount) {throw notFound();}
+  res.status(204).end();
 });
 
 module.exports = router;

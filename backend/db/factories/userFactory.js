@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
-const { INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, CONSENT_VERSION } = require('../../constants/profile');
+const { INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, WEEKDAYS, CONSENT_VERSION } = require('../../constants/profile');
 const { buildInitials } = require('../../services/profile');
+
+const VOYAGEUR_COUNT = Number(process.env.SEED_VOYAGEUR_COUNT) || 24;
 
 const FIRST_NAMES = [
   'Léa', 'Hugo', 'Chloé', 'Lucas', 'Emma', 'Nathan', 'Camille', 'Louis',
@@ -145,6 +147,7 @@ async function buildCoreUsers() {
       country: 'Espagne',
       languages: ['Espagnol', 'Français'],
       interests: ['Gastronomie', 'Street art', 'Musées'],
+      local: { city: 'Barcelone', cityKey: 'barcelone', weekdays: WEEKDAYS.slice(4), paused: false },
     },
   ].map((user) => ({ ...completedProfile(), ...user }));
 }
@@ -155,6 +158,7 @@ async function buildVoyageurs(count) {
 }
 
 module.exports = {
+  VOYAGEUR_COUNT,
   buildCoreUsers,
   buildVoyageurs,
 };

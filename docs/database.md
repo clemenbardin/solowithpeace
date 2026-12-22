@@ -28,6 +28,7 @@ Comptes utilisateurs de la plateforme.
 | `bio` | String | 500 max | Présentation publique |
 | `interests` | [String] | liste de `constants/profile.js` | Centres d'intérêt |
 | `preferences` | Object | `timeSlots`, `activityTypes`, `groupSize` | Préférences de rencontre (privées) |
+| `local` | { city, cityKey, weekdays, paused } | profil `Local` | Ville, jours disponibles, mise en pause |
 | `onboardingCompletedAt` | Date | — | Fin de l'onboarding |
 | `consents` | [{ version, acceptedAt }] | — | Journal de consentement |
 | `avatar_initials` | String | 2 majuscules | Initiales générées depuis `name` |
@@ -42,42 +43,20 @@ Sessions (7 jours) et liens envoyés par email (24 h pour confirmer, 1 h pour r�
 
 ### `trips`
 
-Voyages groupés disponibles sur la plateforme.
+Voyages personnels, visibles par leur seul propriétaire.
 
 | Champ | Type | Contraintes | Description |
 |-------|------|-------------|-------------|
-| `_id` | ObjectId | auto | Identifiant unique |
-| `title` | String | required | Titre du voyage |
-| `description` | String | — | Description détaillée |
-| `destination` | String | required | Lieu de destination |
-| `start_date` | String | format `YYYY-MM-DD` | Date de départ |
-| `end_date` | String | format `YYYY-MM-DD` | Date de retour |
-| `spots_total` | Number | default: 8 | Nombre total de places |
-| `spots_left` | Number | default: 8 | Places restantes (décrémenté à chaque join) |
-| `category` | String | — | Catégorie (nature, culture, etc.) |
-| `gradient` | String | — | Classes Tailwind CSS pour l'affichage |
-| `created_by` | ObjectId | ref: `User` | Utilisateur créateur |
-| `createdAt` | Date | auto | Date de création |
-| `updatedAt` | Date | auto | Date de modification |
+| `owner` | ObjectId | ref: `User`, required | Voyageur |
+| `destination` | String | required | Ville affichée |
+| `destinationKey` | String | required | Ville normalisée (« Barcelona » → `barcelone`), utilisée pour comparer |
+| `startDate`, `endDate` | Date | required, minuit UTC | Jours d'arrivée et de départ inclus |
 
-**Tri par défaut :** `{ createdAt: -1 }` (plus récents en premier)
+Le statut (`upcoming`, `ongoing`, `completed`) est calculé à partir des dates.
 
-### `activities`
+**Index :** `{ destinationKey, startDate, endDate }`, `{ owner }`, TTL sur `endDate` : MongoDB supprime le voyage 30 jours après sa fin.
 
-Activités disponibles affichées sur la page d'accueil.
-
-| Champ | Type | Contraintes | Description |
-|-------|------|-------------|-------------|
-| `_id` | ObjectId | auto | Identifiant unique |
-| `title` | String | required | Nom de l'activité |
-| `description` | String | — | Description |
-| `category` | String | outdoor / social / culture / food | Catégorie |
-| `icon_type` | String | mountain / party / culture / food | Icône utilisée |
-| `color` | String | default: `'emerald'` | Couleur d'affichage (Tailwind) |
-| `participant_count` | Number | default: 0 | Nombre de participants |
-| `createdAt` | Date | auto | Date de création |
-
-**Tri par défaut :** `{ participant_count: -1 }` (plus populaires en premier)
+> Les anciens voyages de groupe éventuellement présents dans la collection n'ont pas d'`owner` : l'API les ignore. Ils ne sont pas supprimés automatiquement, pas plus que l'ancienne collection `activities`.
 
 ### `testimonials`
 
@@ -110,7 +89,7 @@ docker compose exec backend npm run seed
 docker compose exec backend npm run seed:reset
 ```
 
-Le script insère : **5 comptes fixes** et des voyageurs générés, **6 voyages**, **4 activités**, **4 témoignages**.
+Le script insère : **5 comptes fixes** et des voyageurs générés, un **voyage personnel** par voyageur, **4 témoignages**.
 
 ### Comptes de test
 

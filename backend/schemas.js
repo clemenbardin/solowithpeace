@@ -1,5 +1,7 @@
 const { z } = require('zod');
-const { SELECTABLE_ROLES, INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES } = require('./constants/profile');
+const { resolveCity } = require('./lib/cities');
+const { daysBetween, today, addDays } = require('./lib/dates');
+const { SELECTABLE_ROLES, INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, WEEKDAYS } = require('./constants/profile');
 
 // Neutralise les balises HTML (« <3 » reste intact) ; l'échappement à l'affichage reste assuré par React.
 const stripTags = (value) => value.replace(/(?<!<)<+(?=[a-z/!?])/gi, '');
@@ -20,7 +22,16 @@ const choices = (values, label) => z.array(z.enum(values, { error: `${label} : c
   .min(1, `${label} : choisissez au moins une option`)
   .transform((list) => [...new Set(list)]);
 
+const MAX_TRIP_DAYS = 180;
+const city = text(80, 'Ville').refine((value) => resolveCity(value).key.length > 1, 'Indiquez une ville');
+const day = (label) => z.iso.date({ error: `${label} invalide` });
+const trip = z.strictObject({ destination: city, startDate: day('Date d’arrivée'), endDate: day('Date de départ') })
+  .refine(({ startDate, endDate }) => endDate >= startDate, { path: ['endDate'], error: 'Le départ doit suivre l’arrivée' })
+  .refine(({ startDate, endDate }) => daysBetween(startDate, endDate) <= MAX_TRIP_DAYS, { path: ['endDate'], error: `Un voyage dure ${MAX_TRIP_DAYS} jours au maximum` })
+  .refine(({ startDate }) => startDate <= addDays(today(), 730), { path: ['startDate'], error: 'Choisissez une date dans les deux ans' });
+
 module.exports = {
+  trip,
   register: z.object({ email, password: newPassword, name, consent }),
   login: z.object({ email, password: z.string({ error: 'Mot de passe requis' }).min(1, 'Mot de passe requis').max(200, 'Mot de passe invalide') }),
   google: z.object({ idToken: z.string({ error: 'idToken Google requis' }).min(1, 'idToken Google requis').max(5000, 'idToken invalide'), consent: z.boolean().optional() }),
@@ -37,6 +48,7 @@ module.exports = {
       activityTypes: choices(ACTIVITY_TYPES, 'Activités'),
       groupSize: z.enum(GROUP_SIZES, { error: 'Taille de groupe requise' }),
     }).optional(),
+    local: z.strictObject({ city, weekdays: choices(WEEKDAYS, 'Jours'), paused: z.boolean() }).optional(),
     consent: consent.optional(),
     completeOnboarding: z.literal(true).optional(),
   }),

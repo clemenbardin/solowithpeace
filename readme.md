@@ -1,6 +1,6 @@
 # SoloWithPeace — Plateforme de mise en relation pour voyageurs solos
 
-**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : connexions temporaires, voyages groupés, activités partagées et témoignages de voyageurs.
+**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : chacun déclare ses propres voyages ou ses disponibilités sur place, pour être ensuite mis en relation avec des profils compatibles (matching à venir).
 
 Stack : **Next.js 16** (frontend) · **Express 5** (backend) · **MongoDB 7**
 
@@ -146,8 +146,8 @@ solowithpeace/
 │   ├── __tests__/                  # Tests Jest + Supertest
 │   ├── db/                         # Connexion MongoDB + script seed
 │   ├── metrics.js                  # Métriques applicatives (/metrics)
-│   ├── models/                     # Schémas Mongoose (User, Trip, Activity, Testimonial)
-│   ├── routes/                     # Handlers Express (auth, trips, activities, testimonials)
+│   ├── models/                     # Schémas Mongoose (User, Trip, Testimonial, jetons)
+│   ├── routes/                     # Handlers Express (auth, users, trips, testimonials, flags)
 │   ├── app.js                      # Configuration Express + middleware
 │   ├── index.js                    # Point d'entrée serveur
 │   └── Dockerfile                  # Multi-stage : development / production
@@ -242,25 +242,22 @@ Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige
 | Méthode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
 | `GET` | `/api/users/me` | Bearer JWT | Profil courant |
-| `PATCH` | `/api/users/me` | Bearer JWT | Modifier rôle, intérêts, préférences, bio ; terminer l'onboarding |
-| `GET` | `/api/users/:id` | Non | Profil public |
+| `PATCH` | `/api/users/me` | Bearer JWT | Modifier rôle, intérêts, préférences, bio, disponibilités d'un local ; terminer l'onboarding |
+| `GET` | `/api/users/:id` | Bearer JWT | Profil visible par les membres |
 
-Erreurs : `{ code, message, details }`. Les anciennes routes (voyages, activités, témoignages, flags) renvoient encore `{ error }`.
+Erreurs : `{ code, message, details }`. Les anciennes routes (témoignages, flags) renvoient encore `{ error }`.
 
-### Voyages (Trips)
+### Voyages personnels
 
-| Méthode | Endpoint | Auth | Description |
-|---------|----------|------|-------------|
-| `GET` | `/api/trips` | Non | Lister les voyages (params : `category`, `limit`) |
-| `GET` | `/api/trips/:id` | Non | Détail d'un voyage |
-| `POST` | `/api/trips/:id/join` | Bearer JWT | Rejoindre un voyage (décrémente `spots_left`) |
-
-### Activités
+Réservés à leur propriétaire : le voyage d'un autre membre répond 404.
 
 | Méthode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
-| `GET` | `/api/activities` | Non | Lister (triées par nb participants desc) |
-| `GET` | `/api/activities/:id` | Non | Détail d'une activité |
+| `GET` | `/api/trips` | Bearer JWT | Mes voyages |
+| `POST` | `/api/trips` | Bearer JWT (voyageur) | Déclarer un voyage (destination, startDate, endDate) |
+| `GET` | `/api/trips/:id` | Bearer JWT | Détail |
+| `PUT` | `/api/trips/:id` | Bearer JWT | Modifier |
+| `DELETE` | `/api/trips/:id` | Bearer JWT | Supprimer |
 
 ### Témoignages
 
@@ -299,8 +296,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 120/120 | **93%** |
-| Frontend | 65/65 | **97%** (modules critiques) |
+| Backend | 116/116 | **96%** |
+| Frontend | 89/89 | **97%** (modules critiques) |
 
 ### Architecture des tests
 
@@ -312,10 +309,9 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 | `auth.test.js` | Inscription, connexion, sessions et rejeu, mot de passe oublié, confirmation email, Google |
 | `users.test.js` | Profil public, profil courant, onboarding |
 | `security.test.js` | Limitation des requêtes, en-têtes, envoi des emails |
-| `trips.test.js` | Listing, filtre par catégorie, détail, join (succès, plus de places, non authentifié) |
-| `activities.test.js` | Listing, tri par participants, détail, 404 |
+| `trips.test.js` | Création, droits d'accès, dates, chevauchements, suppression automatique, villes |
 | `testimonials.test.js` | Listing, structure des champs |
-| `adminRoutes.test.js` | Droits admin et CRUD des voyages et témoignages |
+| `adminRoutes.test.js` | Droits admin et CRUD des témoignages |
 
 Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-server`) pour une isolation totale — aucune donnée de test ne persiste.
 

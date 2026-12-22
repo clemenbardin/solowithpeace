@@ -15,6 +15,8 @@ const customConfig = {
   collectCoverageFrom: [
     'context/**/*.{js,jsx,ts,tsx}',
     'lib/**/*.ts',
+    'app/dashboard/**/*.tsx',
+    'app/voyages/**/*.tsx',
     'app/onboarding/**/*.tsx',
     'app/mot-de-passe-oublie/**/*.tsx',
     'app/reinitialisation/**/*.tsx',

@@ -14,6 +14,9 @@ const ownProfile = (user) => ({
     activityTypes: user.preferences?.activityTypes || [],
     groupSize: user.preferences?.groupSize || null,
   },
+  local: user.local?.city
+    ? { city: user.local.city, weekdays: user.local.weekdays, paused: Boolean(user.local.paused) }
+    : null,
   emailVerified: Boolean(user.emailVerifiedAt),
   hasConsented: user.consents.length > 0,
   onboardingCompleted: Boolean(user.onboardingCompletedAt),

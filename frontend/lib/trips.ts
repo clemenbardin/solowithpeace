@@ -1,0 +1,24 @@
+export type Trip = {
+  id: string;
+  destination: string;
+  startDate: string;
+  endDate: string;
+  status: 'upcoming' | 'ongoing' | 'completed';
+};
+
+export type TripInput = Pick<Trip, 'destination' | 'startDate' | 'endDate'>;
+
+const format = (day: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('fr-FR', { ...options, timeZone: 'UTC' });
+
+export function formatStay({ startDate, endDate }: TripInput) {
+  const full = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+  if (startDate === endDate) return `Le ${format(startDate, full)}`;
+  const sameYear = startDate.slice(0, 4) === endDate.slice(0, 4);
+  return `Du ${format(startDate, sameYear ? { day: 'numeric', month: 'long' } : full)} au ${format(endDate, full)}`;
+}
+
+// Jour courant dans le fuseau du visiteur, au format AAAA-MM-JJ.
+export function localToday(now = new Date()) {
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}

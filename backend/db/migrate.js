@@ -5,17 +5,10 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
-const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
 const FeatureFlag = require('../models/FeatureFlag');
 
 const FEATURE_FLAGS = [
-  {
-    key: 'show_exclusive_trips',
-    name: 'Offres exclusives',
-    description: 'Présente une section de voyages exclusifs sur l’accueil et le dashboard.',
-    enabled: false,
-  },
   {
     key: 'enable_testimonials_banner',
     name: 'Bannière témoignages',
@@ -31,7 +24,7 @@ const FEATURE_FLAGS = [
 ];
 
 async function ensureIndexes() {
-  const models = [User, RefreshToken, EmailToken, Trip, Activity, Testimonial, FeatureFlag];
+  const models = [User, RefreshToken, EmailToken, Trip, Testimonial, FeatureFlag];
   for (const model of models) {
     await model.syncIndexes();
     console.log(`[Migrate] Index synchronisés : ${model.collection.name}`);
@@ -39,6 +32,7 @@ async function ensureIndexes() {
 }
 
 async function ensureFeatureFlags() {
+  await FeatureFlag.deleteOne({ key: 'show_exclusive_trips' }); // liée aux voyages de groupe, retirés
   for (const flag of FEATURE_FLAGS) {
     await FeatureFlag.updateOne(
       { key: flag.key },

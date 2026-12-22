@@ -16,7 +16,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 ┌───────────────────────────────▼────────────────────────────────────┐
 │  FRONTEND  —  Next.js 16 (App Router, TypeScript)                  │
 │                                                                    │
-│   app/page.tsx          → Page d'accueil (trips, activités, tém.)  │
+│   app/page.tsx          → Page d'accueil (présentation, tém.)      │
 │   app/login/            → Authentification                         │
 │   app/register/         → Inscription                              │
 │   app/dashboard/        → Espace utilisateur                       │
@@ -31,9 +31,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   GET  /metrics                 → Métriques Prometheus             │
 │   POST /api/auth/register|login → Authentification JWT             │
 │   GET  /api/users/me            → Profil (Bearer token)            │
-│   GET  /api/trips               → Voyages (filtre, limit)          │
-│   POST /api/trips/:id/join      → Inscription voyage (auth)        │
-│   GET  /api/activities          → Activités                        │
+│   /api/trips                    → Mes voyages (JWT)                │
 │   GET  /api/testimonials        → Témoignages                      │
 │                                                                    │
 │   middleware/metrics.js  → prom-client (Golden Signals + métier)   │
@@ -43,8 +41,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │  BASE DE DONNÉES  —  MongoDB 7 (Atlas cloud)                       │
 │                                                                    │
 │   Collection users        → Comptes utilisateurs                   │
-│   Collection trips        → Voyages groupés                        │
-│   Collection activities   → Activités disponibles                  │
+│   Collection trips        → Voyages personnels                     │
 │   Collection testimonials → Témoignages voyageurs                  │
 └────────────────────────────────────────────────────────────────────┘
 ```

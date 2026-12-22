@@ -6,7 +6,6 @@ const { apiLimiter } = require('./middleware/rateLimit');
 const { notFoundHandler, errorHandler } = require('./lib/errors');
 const authRouter = require('./routes/auth');
 const tripsRouter = require('./routes/trips');
-const activitiesRouter = require('./routes/activities');
 const testimonialsRouter = require('./routes/testimonials');
 const flagsRouter = require('./routes/flags');
 const usersRouter = require('./routes/users');
@@ -43,7 +42,6 @@ app.use(express.json({ limit: '50kb' }));
 
 app.use('/api/auth', authRouter);
 app.use('/api/trips', tripsRouter);
-app.use('/api/activities', activitiesRouter);
 app.use('/api/testimonials', testimonialsRouter);
 app.use('/api/flags', flagsRouter);
 app.use('/api/users', usersRouter);

@@ -18,6 +18,7 @@ export type AuthUser = {
   bio: string;
   interests: string[];
   preferences: Preferences;
+  local: { city: string; weekdays: string[]; paused: boolean } | null;
   emailVerified: boolean;
   hasConsented: boolean;
   onboardingCompleted: boolean;
@@ -31,7 +32,7 @@ export type AuthResult = {
   statusCode?: number;
 };
 
-export type ProfileUpdate = Partial<Pick<AuthUser, 'name' | 'role' | 'bio' | 'interests' | 'preferences'>> & {
+export type ProfileUpdate = Partial<Pick<AuthUser, 'name' | 'role' | 'bio' | 'interests' | 'preferences' | 'local'>> & {
   consent?: true;
   completeOnboarding?: true;
 };

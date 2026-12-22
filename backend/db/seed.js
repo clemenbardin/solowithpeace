@@ -5,20 +5,13 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
-const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
 const FeatureFlag = require('../models/FeatureFlag');
 const assertSeedAllowed = require('./assertSeedAllowed');
-const { buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
-const { VOYAGEUR_COUNT, buildTripsWithMembers } = require('./factories/tripFactory');
+const { VOYAGEUR_COUNT, buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
+const { buildTrips } = require('./factories/tripFactory');
 
 const FEATURE_FLAGS = [
-  {
-    key: 'show_exclusive_trips',
-    name: 'Offres exclusives',
-    description: 'Présente une section de voyages exclusifs sur l’accueil et le dashboard.',
-    enabled: false,
-  },
   {
     key: 'enable_testimonials_banner',
     name: 'Bannière témoignages',
@@ -46,7 +39,6 @@ async function seed() {
     await RefreshToken.deleteMany({});
     await EmailToken.deleteMany({});
     await Trip.deleteMany({});
-    await Activity.deleteMany({});
     await Testimonial.deleteMany({});
     await FeatureFlag.deleteMany({});
     console.log('[Seed] Collections vidées');
@@ -64,28 +56,9 @@ async function seed() {
     console.log(`[Seed] ${users.length} utilisateurs déjà présents — skip utilisateurs`);
   }
 
-  const voyageurs = users.filter((u) => u.role === 'Voyageur');
-  const admin = users.find((u) => u.email === 'admin@admin.com') || users.find((u) => u.role === 'Admin');
-  const alice = users.find((u) => u.email === 'alice@example.com') || voyageurs[0];
-  const bob = users.find((u) => u.email === 'bob@example.com') || voyageurs[1];
-
-  const tripCount = await Trip.countDocuments();
-  if (tripCount === 0) {
-    const trips = buildTripsWithMembers(voyageurs, admin, alice, bob);
-    await Trip.insertMany(trips);
-    const totalMembers = trips.reduce((sum, trip) => sum + trip.members.length, 0);
-    console.log(`[Seed] ${trips.length} voyages insérés avec ${totalMembers} inscriptions au total`);
-  }
-
-  const activityCount = await Activity.countDocuments();
-  if (activityCount === 0) {
-    await Activity.insertMany([
-      { title: 'Rand & Treks', description: 'Rando, nature et défis. Rejoignez des groupes de marcheurs passionnés dans les plus beaux paysages.', category: 'outdoor', icon_type: 'mountain', color: 'emerald', participant_count: 142 },
-      { title: 'Sorties & Soirées', description: "Rencontres et moments. Bars, restaurants, soirées thématiques avec d'autres voyageurs solos.", category: 'social', icon_type: 'party', color: 'sky', participant_count: 98 },
-      { title: 'Ateliers & Culture', description: 'Ateliers, visites, découvertes. Musées, cours de cuisine, arts locaux et immersion culturelle.', category: 'culture', icon_type: 'culture', color: 'amber', participant_count: 76 },
-      { title: 'Gastronomie & Marchés', description: 'Saveurs, marchés et fun. Food tours, cours de cuisine locale et dégustation de spécialités.', category: 'food', icon_type: 'food', color: 'rose', participant_count: 113 },
-    ]);
-    console.log('[Seed] Activités insérées');
+  if (await Trip.countDocuments({ owner: { $exists: true } }) === 0) {
+    const trips = await Trip.insertMany(buildTrips(users.filter((user) => user.role === 'Voyageur')));
+    console.log(`[Seed] ${trips.length} voyages personnels insérés`);
   }
 
   const testimonialCount = await Testimonial.countDocuments();

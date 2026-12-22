@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { ROLES, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES } = require('../constants/profile');
+const { ROLES, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, WEEKDAYS } = require('../constants/profile');
 
 const userSchema = new mongoose.Schema({
   email:           { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -19,6 +19,13 @@ const userSchema = new mongoose.Schema({
     activityTypes: [{ type: String, enum: ACTIVITY_TYPES }],
     groupSize:     { type: String, enum: GROUP_SIZES },
   },
+  // Profil local : ville et jours habituels de disponibilité
+  local: {
+    city:     { type: String },
+    cityKey:  { type: String },
+    weekdays: [{ type: String, enum: WEEKDAYS }],
+    paused:   { type: Boolean },
+  },
   onboardingCompletedAt: { type: Date },
   // Journal de consentement (CDC §8.4.2)
   consents: [{
@@ -29,5 +36,6 @@ const userSchema = new mongoose.Schema({
 }, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } });
 
 userSchema.index({ interests: 1 });
+userSchema.index({ 'local.cityKey': 1 }, { sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

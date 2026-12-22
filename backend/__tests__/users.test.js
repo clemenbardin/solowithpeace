@@ -13,17 +13,20 @@ describe('/api/users', () => {
 
   const patch = (body, as = user) => request(app).patch('/api/users/me').set('Authorization', bearer(as)).send(body);
 
+  const getUser = (id) => request(app).get(`/api/users/${id}`).set('Authorization', bearer(user));
+
   it('retourne un profil public sans données privées', async () => {
     await patch({ preferences: PREFERENCES });
-    const res = await request(app).get(`/api/users/${user._id}`);
+    expect((await request(app).get(`/api/users/${user._id}`)).status).toBe(401);
+    const res = await getUser(user._id);
     expect(res.status).toBe(200);
     expect(res.body.name).toBe(user.name);
-    ['email', 'password', 'preferences', 'consents'].forEach((field) => expect(res.body[field]).toBeUndefined());
+    ['email', 'password', 'preferences', 'consents', 'local'].forEach((field) => expect(res.body[field]).toBeUndefined());
   });
 
   it('distingue identifiant invalide et profil inconnu', async () => {
-    expect((await request(app).get('/api/users/abc')).status).toBe(400);
-    expect((await request(app).get(`/api/users/${new mongoose.Types.ObjectId()}`)).status).toBe(404);
+    expect((await getUser('abc')).status).toBe(400);
+    expect((await getUser(new mongoose.Types.ObjectId())).status).toBe(404);
   });
 
   it('retourne le profil courant', async () => {
@@ -50,6 +53,16 @@ describe('/api/users', () => {
       role: 'Local', interests: ['Tech', 'Lecture'], preferences: PREFERENCES, hasConsented: true, onboardingCompleted: true,
     });
     expect(res.body.bio).toBe('J’aime <3 script>alert(1)/script>');
+  });
+
+  it('enregistre la ville et les jours d’un local, qui peut se mettre en pause', async () => {
+    const local = { city: 'barcelona', weekdays: ['Samedi'], paused: false };
+    expect((await patch({ local })).body.code).toBe('LOCALS_ONLY');
+    expect((await patch({ role: 'Local', local })).body.local).toEqual({ ...local, city: 'Barcelone' });
+    expect((await patch({ local: { ...local, paused: true } })).body.local.paused).toBe(true);
+    expect((await User.findById(user._id)).local.cityKey).toBe('barcelone');
+    expect((await patch({ local: { ...local, weekdays: [] } })).status).toBe(400);
+    expect((await patch({ local: { ...local, city: '?!' } })).status).toBe(400);
   });
 
   it('refuse de terminer un onboarding incomplet et liste ce qui manque', async () => {

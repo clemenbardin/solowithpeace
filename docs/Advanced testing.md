@@ -11,7 +11,6 @@ L’objectif de la phase 3 est de compléter la stratégie de tests, de mettre e
 - Le backend utilise Jest et `supertest` pour exécuter les tests d'API.
 - Le package `mongodb-memory-server` est installé pour permettre des tests isolés avec une base MongoDB temporaire.
 - Les tests se trouvent dans `backend/__tests__/` :
-  - `activities.test.js`
   - `auth.test.js`
   - `flags.test.js`
   - `health.test.js`
@@ -87,7 +86,6 @@ L’objectif de la phase 3 est de compléter la stratégie de tests, de mettre e
 
 ### Flags actives documentées
 
-- `show_exclusive_trips`
 - `enable_testimonials_banner`
 
 ## 5. Déploiement Continu (staging)

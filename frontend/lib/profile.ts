@@ -6,3 +6,4 @@ export const INTERESTS = [
 export const TIME_SLOTS = ['Matin', 'Après-midi', 'Soirée'];
 export const ACTIVITY_TYPES = ['Café & discussion', 'Repas', 'Visite culturelle', 'Sortie nature', 'Activité sportive', 'Sortie nocturne'];
 export const GROUP_SIZES = ['En duo', 'Petit groupe', 'Grand groupe'];
+export const WEEKDAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];

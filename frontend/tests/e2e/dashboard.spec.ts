@@ -10,6 +10,6 @@ test.describe('Dashboard E2E', () => {
     await expect(page).toHaveURL(/dashboard/);
 
     // Verify dashboard loaded with greeting
-    await expect(page.locator('text=Mon espace')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: 'Bonjour Admin' })).toBeVisible();
   });
 });

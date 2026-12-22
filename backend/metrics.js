@@ -21,11 +21,6 @@ const tripsCreatedTotal = new promClient.Counter({
   help: 'Nombre total de voyages créés',
 });
 
-const tripsJoinedTotal = new promClient.Counter({
-  name: 'swp_trips_joined_total',
-  help: "Nombre total d'inscriptions à un voyage",
-});
-
 const authSuccessTotal = new promClient.Counter({
   name: 'swp_auth_success_total',
   help: 'Nombre de connexions réussies',
@@ -41,7 +36,6 @@ module.exports = {
   httpRequestsTotal,
   httpRequestsDurationMs,
   tripsCreatedTotal,
-  tripsJoinedTotal,
   authSuccessTotal,
   mongoConnectionStatus,
 };

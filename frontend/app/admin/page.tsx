@@ -23,13 +23,6 @@ export default function AdminPage() {
 
   const adminSections = [
     {
-      title: 'Gestion des Voyages',
-      description: 'Créer, modifier ou supprimer des voyages',
-      href: '/admin/trips',
-      icon: '✈️',
-      color: 'from-blue-500/20 to-blue-600/10',
-    },
-    {
       title: 'Gestion des Témoignages',
       description: 'Gérer les avis et témoignages des clients',
       href: '/admin/testimonials',
@@ -56,7 +49,7 @@ export default function AdminPage() {
           <a href="/dashboard" className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white/90 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors">Retour au dashboard</a>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {adminSections.map((section) => (
             <Link
               key={section.href}

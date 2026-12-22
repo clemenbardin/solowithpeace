@@ -7,7 +7,6 @@ const login = async (email, password) =>
 const TESTIMONIAL = { author_name: 'Léa D', author_initials: 'LD', quote_title: 'Super', quote_body: 'Très bien' };
 
 describe.each([
-  ['trips', { title: 'Lisbonne', destination: 'Portugal' }, { title: 'Porto' }],
   ['testimonials', TESTIMONIAL, { quote_title: 'Génial' }],
 ])('Administration de /api/%s', (resource, payload, update) => {
   const url = `/api/${resource}`;

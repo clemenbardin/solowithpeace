@@ -4,6 +4,7 @@ const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
 const { buildInitials, ownProfile } = require('../services/profile');
+const { resolveCity } = require('../lib/cities');
 const { ApiError } = require('../lib/errors');
 const { INTERESTS, CONSENT_VERSION } = require('../constants/profile');
 
@@ -28,7 +29,7 @@ router.get('/me', verifyToken, async (req, res) => {
 });
 
 router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, res) => {
-  const { consent, completeOnboarding, role, ...changes } = req.valid.body;
+  const { consent, completeOnboarding, role, local, ...changes } = req.valid.body;
   const user = await User.findById(req.user.id);
   if (!user) {throw notFound();}
 
@@ -37,6 +38,11 @@ router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, re
   if (role) {
     if (user.role === 'Admin') {throw new ApiError(403, 'FORBIDDEN', 'Un administrateur ne peut pas changer de rôle');}
     user.role = role;
+  }
+  if (local) {
+    if (user.role !== 'Local') {throw new ApiError(403, 'LOCALS_ONLY', 'Seul un profil local peut indiquer ses disponibilités');}
+    const { name, key } = resolveCity(local.city);
+    user.local = { ...local, city: name, cityKey: key };
   }
   if (consent && !user.consents.length) {user.consents.push({ version: CONSENT_VERSION });}
   if (completeOnboarding) {
@@ -48,7 +54,7 @@ router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, re
   res.json(ownProfile(user));
 });
 
-router.get('/:id', validate(schemas.objectId, 'params'), async (req, res) => {
+router.get('/:id', verifyToken, validate(schemas.objectId, 'params'), async (req, res) => {
   const user = await User.findById(req.valid.params.id)
     .select('name role avatar_initials bio country languages interests createdAt');
   if (!user) {throw notFound();}

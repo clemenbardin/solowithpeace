@@ -15,19 +15,18 @@ describe('Feature Flags API', () => {
     const res = await request(app).get('/api/flags');
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.some((flag) => flag.key === 'show_exclusive_trips')).toBe(true);
     expect(res.body.some((flag) => flag.key === 'enable_testimonials_banner')).toBe(true);
   });
 
   it('permet à un administrateur de mettre à jour un flag', async () => {
     const res = await request(app)
-      .patch('/api/flags/show_exclusive_trips')
+      .patch('/api/flags/enable_testimonials_banner')
       .set('Authorization', `Bearer ${adminToken}`)
-      .send({ enabled: true });
+      .send({ enabled: false });
 
     expect(res.status).toBe(200);
-    expect(res.body.key).toBe('show_exclusive_trips');
-    expect(res.body.enabled).toBe(true);
+    expect(res.body.key).toBe('enable_testimonials_banner');
+    expect(res.body.enabled).toBe(false);
   });
 
   it('refuse la mise à jour d’un flag inconnu', async () => {
