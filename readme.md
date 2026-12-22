@@ -1,6 +1,6 @@
 # SoloWithPeace — Plateforme de mise en relation pour voyageurs solos
 
-**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : chacun déclare ses propres voyages ou ses disponibilités sur place, puis découvre des profils compatibles et leur demande un contact (messagerie à venir).
+**SoloWithPeace** est une plateforme sociale destinée aux voyageurs solos : chacun déclare ses propres voyages ou ses disponibilités sur place, puis découvre des profils compatibles leur demande un contact, puis échange avec eux par messages.
 
 Stack : **Next.js 16** (frontend) · **Express 5** (backend) · **MongoDB 7**
 
@@ -73,7 +73,7 @@ cd solowithpeace
 
 # 2. Configurer les variables d'environnement
 cp .env.example .env
-# Éditer .env : renseigner MONGO_URI et JWT_SECRET
+# Éditer .env : renseigner MONGO_URI, JWT_SECRET et MESSAGE_KEYS
 
 # 3. Démarrer tous les services
 docker compose up -d
@@ -97,7 +97,7 @@ docker compose exec backend npm run seed
 # Backend
 cd backend
 npm install
-cp .env.example .env    # adapter MONGO_URI et JWT_SECRET
+cp .env.example .env    # adapter MONGO_URI, JWT_SECRET et MESSAGE_KEYS
 npm run dev             # → http://localhost:5000
 
 # Frontend (dans un autre terminal)
@@ -146,8 +146,9 @@ solowithpeace/
 │   ├── __tests__/                  # Tests Jest + Supertest
 │   ├── db/                         # Connexion MongoDB + script seed
 │   ├── metrics.js                  # Métriques applicatives (/metrics)
-│   ├── models/                     # Schémas Mongoose (User, Trip, Matching, jetons)
+│   ├── models/                     # Schémas Mongoose (User, Trip, Matching, Message, jetons)
 │   ├── routes/                     # Handlers Express (auth, users, trips, matchings, flags)
+│   ├── realtime.js                 # Messagerie Socket.IO
 │   ├── app.js                      # Configuration Express + middleware
 │   ├── index.js                    # Point d'entrée serveur
 │   └── Dockerfile                  # Multi-stage : development / production
@@ -204,6 +205,8 @@ MONGO_DB_NAME=solowithpeace
 
 # Backend
 JWT_SECRET=changer_ce_secret_en_production_64_caracteres_minimum
+# Chiffrement des messages, à remplacer en production : openssl rand -base64 32
+MESSAGE_KEYS=Y2xlLWRlLWRldi1zd3AtYS1uZS1wYXMtdXRpbGlzZXI=
 NODE_ENV=development
 PORT=5000
 
@@ -217,7 +220,7 @@ MAIL_FROM=SoloWithPeace <no-reply@localhost>
 PROXY_SECRET=dev_proxy_secret
 ```
 
-Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige `/api/*` vers le backend : aucune variable côté frontend n'est nécessaire en développement. Sans `SMTP_URL`, les emails s'affichent dans les logs du backend.
+Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige `/api/*` vers le backend : aucune variable côté frontend n'est nécessaire en développement. La messagerie se connecte directement au backend, à l'adresse `NEXT_PUBLIC_API_URL` lue au build (`http://localhost:5000` par défaut). Sans `SMTP_URL`, les emails s'affichent dans les logs du backend.
 
 ---
 
@@ -266,6 +269,9 @@ Réservés à leur propriétaire : le voyage d'un autre membre répond 404.
 | `GET` | `/api/matchings` | Bearer JWT | Demandes envoyées et reçues |
 | `POST` | `/api/matchings` | Bearer JWT, email confirmé | Demander un contact (tripId, userId) |
 | `PATCH` | `/api/matchings/:id` | Destinataire | Répondre (`accepted` ou `declined`) |
+| `GET` | `/api/matchings/:id/messages?before=` | Les deux membres, contact accepté | 50 messages, du plus ancien au plus récent |
+
+L'envoi, la saisie et la lecture passent par Socket.IO : voir [docs/architecture.md](docs/architecture.md#messagerie-temps-réel).
 
 ### Système
 
@@ -298,8 +304,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 156/156 | **98%** |
-| Frontend | 101/101 | **98%** (modules critiques) |
+| Backend | 183/183 | **98%** |
+| Frontend | 116/116 | **98%** (modules critiques) |
 
 ### Architecture des tests
 
@@ -313,6 +319,7 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 | `security.test.js` | Limitation des requêtes, en-têtes, envoi des emails |
 | `trips.test.js` | Création, droits d'accès, dates, chevauchements, suppression automatique, villes |
 | `matching.test.js` | Score, conditions de compatibilité, demandes de contact, cohérence avec les voyages |
+| `messages.test.js` | Chiffrement et rotation, droits d'accès, temps réel, doublons, limites, archivage, suppression |
 
 Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-server`) pour une isolation totale — aucune donnée de test ne persiste.
 
@@ -321,6 +328,7 @@ Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-serv
 | Fichier | Scénarios couverts |
 |---------|-------------------|
 | `AuthPages.test.jsx` | Connexion et inscription : succès, erreurs, maintenance, Google |
+| `Chat.test.jsx`, `socket.test.js` | Conversation, envoi et reprise après coupure, renouvellement de session |
 | `GoogleSignInButton.test.jsx` | Token reçu, réponse vide, script inaccessible |
 | `apiProxy.test.js` | Transmission du chemin, du corps, du statut et de l’autorisation |
 | `AuthContext.test.jsx` | Initialisation, `login()`, `register()`, `logout()`, restauration de session depuis localStorage |
@@ -363,7 +371,7 @@ Les secrets CI (tokens GHCR) sont stockés dans GitHub Secrets. Aucun secret n'e
 
 Le déploiement passe par les blueprints `render.preprod.yaml` (branche `develop`) et `render.prod.yaml` (branche `main`). Voir [docs/render.md](docs/render.md) et [docs/deployment.md](docs/deployment.md).
 
-`JWT_SECRET` est obligatoire : le backend refuse de démarrer sans lui. Le seed est refusé hors `NODE_ENV=development|test` et hors base locale.
+`JWT_SECRET` et `MESSAGE_KEYS` sont obligatoires : le backend refuse de démarrer sans eux. Le seed est refusé hors `NODE_ENV=development|test` et hors base locale.
 
 ---
 

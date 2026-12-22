@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { FormError } from '../../components/AuthShell';
 import MemberShell from '../../components/MemberShell';
 import ProfileCard from '../../components/ProfileCard';
 import { apiFetch, errorMessage } from '../../lib/api';
-import type { Contact } from '../../lib/matches';
-import { formatStay } from '../../lib/trips';
+import { whereAndWhen, type Contact } from '../../lib/matches';
 import { useApiData } from '../../lib/useApiData';
 import { useMember } from '../../lib/useMember';
 
@@ -42,9 +42,6 @@ function Answer({ contact, onAnswered }: { contact: Contact; onAnswered: () => P
   );
 }
 
-const whereAndWhen = ({ city, startDate, endDate }: Contact) =>
-  startDate && endDate ? `${city}, ${formatStay({ destination: city, startDate, endDate }).toLowerCase()}` : city;
-
 function Group({ title, contacts, children }: { title: string; contacts: Contact[]; children: (contact: Contact) => ReactNode }) {
   if (!contacts.length) return null;
   return (
@@ -58,6 +55,18 @@ function Group({ title, contacts, children }: { title: string; contacts: Contact
         ))}
       </div>
     </section>
+  );
+}
+
+function ConversationLink({ contact: { id, person, conversation } }: { contact: Contact }) {
+  const unread = conversation?.unread ?? 0;
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Link href={`/chat/${id}`} className={`${BUTTON} inline-flex items-center bg-zinc-900 text-white hover:bg-zinc-800`}>
+        {conversation?.archived ? 'Relire la conversation' : `Écrire à ${person.firstName}`}
+      </Link>
+      {unread > 0 && <Note>{unread === 1 ? '1 nouveau message' : `${unread} nouveaux messages`}</Note>}
+    </div>
   );
 }
 
@@ -89,7 +98,7 @@ export default function ContactsPage() {
         {(contact) => <Answer contact={contact} onAnswered={reload} />}
       </Group>
       <Group title="Contacts acceptés" contacts={pick('accepted')}>
-        {() => <Note>Vous pourrez échanger ici dès l’ouverture de la messagerie.</Note>}
+        {(contact) => <ConversationLink contact={contact} />}
       </Group>
       <Group title="Demandes envoyées" contacts={sent}>
         {(contact) => <Note>{contact.status === 'pending' ? 'En attente de réponse' : 'Demande refusée'}</Note>}

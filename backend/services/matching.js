@@ -1,4 +1,5 @@
 const Matching = require('../models/Matching');
+const Message = require('../models/Message');
 const Trip = require('../models/Trip');
 const User = require('../models/User');
 const { INTERESTS, WEEKDAYS } = require('../constants/profile');
@@ -114,16 +115,30 @@ async function narrowRecipientStay(matching, { startDate, endDate }) {
   return { startDate: recipientStart, endDate: recipientEnd };
 }
 
+// Un contact accepté suit les nouvelles dates communes, et la conversation avec lui.
+// S'il n'y en a plus, il garde ses dates : la conversation reste ouverte pour se prévenir.
+async function followStay(matching, stay) {
+  if (!stay) {return;}
+  const endDate = fromDay(stay.endDate);
+  await Matching.updateOne({ _id: matching._id }, { startDate: fromDay(stay.startDate), endDate });
+  await Message.updateMany({ matching: matching._id }, { endDate });
+}
+
 // Après modification d'un voyage : les demandes en attente devenues impossibles sont retirées, les autres suivent les dates.
 async function syncMatchings(trip) {
-  const pending = await Matching.find({ status: 'pending', $or: [{ requesterTrip: trip._id }, { recipientTrip: trip._id }] })
+  const active = await Matching.find({ status: { $in: ['pending', 'accepted'] }, $or: [{ requesterTrip: trip._id }, { recipientTrip: trip._id }] })
     .populate('requesterTrip recipientTrip').populate('recipient', 'local');
-  for (const matching of pending) {
+  for (const matching of active) {
     const { requesterTrip, recipientTrip, recipient } = matching;
     const cityKey = recipientTrip ? recipientTrip.destinationKey : recipient?.local?.cityKey;
+    const sameCity = requesterTrip?.destinationKey === cityKey;
+    if (matching.status === 'accepted') {
+      await followStay(matching, sameCity && commonStay(requesterTrip, recipientTrip || requesterTrip));
+      continue;
+    }
     // Le destinataire ne doit pas découvrir d'autres jours du demandeur en allongeant son propre séjour.
     const recipientStay = recipientTrip && await narrowRecipientStay(matching, recipientTrip);
-    const stay = requesterTrip && requesterTrip.destinationKey === cityKey && commonStay(requesterTrip, recipientStay || requesterTrip);
+    const stay = sameCity && commonStay(requesterTrip, recipientStay || requesterTrip);
     const possible = stay && (recipientTrip || commonWeekdays(stay, recipient.local.weekdays).length);
     if (possible) {
       await Matching.updateOne({ _id: matching._id }, { startDate: fromDay(stay.startDate), endDate: fromDay(stay.endDate) });
@@ -134,8 +149,12 @@ async function syncMatchings(trip) {
 }
 
 // Les refus sont conservés jusqu'à leur expiration : recréer le voyage ne permet pas de redemander.
-const removeTripMatchings = (tripId) =>
-  Matching.deleteMany({ status: { $ne: 'declined' }, $or: [{ requesterTrip: tripId }, { recipientTrip: tripId }] });
+async function removeTripMatchings(tripId) {
+  const filter = { status: { $ne: 'declined' }, $or: [{ requesterTrip: tripId }, { recipientTrip: tripId }] };
+  const ids = await Matching.distinct('_id', filter);
+  await Matching.deleteMany(filter); // d'abord l'accès, puis les messages
+  await Message.deleteMany({ matching: { $in: ids } });
+}
 
 const removePendingLocalMatchings = (userId) =>
   Matching.deleteMany({ recipient: userId, recipientTrip: null, status: 'pending' });

@@ -3,13 +3,16 @@ import type { NextConfig } from 'next';
 const isProduction = process.env.NODE_ENV === 'production';
 
 // 'unsafe-inline' : requis par les scripts d'amorçage de Next.js tant que les pages restent statiques.
+// Adresse publique du backend, à laquelle la messagerie se connecte directement (lib/socket.ts).
+const socketUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').origin;
+
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${isProduction ? '' : "'unsafe-eval' "}https://accounts.google.com/gsi/client`,
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' data:",
   "font-src 'self'",
-  `connect-src 'self' https://accounts.google.com/gsi/${isProduction ? '' : ' ws:'}`,
+  `connect-src 'self' ${socketUrl} ${socketUrl.replace(/^http/, 'ws')} https://accounts.google.com/gsi/${isProduction ? '' : ' ws:'}`,
   'frame-src https://accounts.google.com/gsi/',
   "frame-ancestors 'none'",
   "base-uri 'self'",

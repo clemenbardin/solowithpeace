@@ -40,4 +40,10 @@ const sendContactAccepted = (user) => send({
   text: `Bonne nouvelle, votre demande a été acceptée :\n${appUrl()}/contacts`,
 });
 
-module.exports = { sendVerification, sendPasswordReset, sendContactRequest, sendContactAccepted };
+const sendNewMessage = (user) => send({
+  to: user.email,
+  subject: 'Vous avez un nouveau message',
+  text: `Un de vos contacts vous a écrit. Lisez son message et répondez-lui ici :\n${appUrl()}/contacts`,
+});
+
+module.exports = { sendVerification, sendPasswordReset, sendContactRequest, sendContactAccepted, sendNewMessage };

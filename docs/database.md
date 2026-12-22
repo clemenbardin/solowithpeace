@@ -76,6 +76,23 @@ Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas
 
 **Score** (`services/scoring.js`) : intérêts 60 %, préférences 25 % (horaires, activités, taille de groupe à parts égales), type de profil 15 % (local : 15 points, voyageur : 7,5 — choix de l'équipe, le CDC ne le précise pas). Conditions préalables : même ville, jours communs, au moins un intérêt partagé, profil complet, email confirmé.
 
+### `conversations`
+
+Un document par message (modèle `Message`).
+
+| Champ | Type | Description |
+|-------|------|-------------|
+| `matching`, `sender` | ObjectId | Contact accepté, auteur |
+| `body` | String | Texte chiffré en AES-256-GCM : `clé.iv.tag.données` |
+| `clientId` | String | UUID choisi par le navigateur : un renvoi ne crée pas de doublon |
+| `readAt` | Date | Lecture par le destinataire, ou `null` |
+| `endDate` | Date | Fin du séjour commun |
+| `createdAt` | Date | Envoi |
+
+**Index :** `{ matching, _id }`, `{ matching, sender, clientId }` unique, TTL 30 jours après `endDate`. Lecture seule dès le séjour terminé (un jour de marge). Supprimer un voyage supprime ses messages.
+
+**Rotation de clé :** placer la nouvelle clé en tête de `MESSAGE_KEYS` et garder l'ancienne tant que des messages l'utilisent. Une clé perdue rend ses messages illisibles.
+
 ### `contactattempts`
 
 Trace `requester` / `recipient` de chaque demande envoyée, gardée 7 jours même si le voyage est supprimé. Couple unique : pas de relance de la même personne pendant ce délai, et 20 demandes au plus par 24 h.

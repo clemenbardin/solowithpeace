@@ -7,6 +7,7 @@ const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
 const { assertEmailVerified, findMatches, matchingKey, presentPerson, PERSON_FIELDS } = require('../services/matching');
+const { findConversation, isArchived, listMessages, countUnread } = require('../services/messages');
 const mailer = require('../services/mailer');
 const { fromDay, toDay, today } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
@@ -40,7 +41,7 @@ async function recordAttempt(requester, recipient) {
   return attempt;
 }
 
-function present(matching, userId) {
+function present(matching, userId, unread = 0) {
   const isSender = matching.requester._id.equals(userId);
   // Le demandeur montre ses jours en envoyant sa demande ; ceux du destinataire attendent son accord.
   const showDates = matching.status === 'accepted' || (matching.status === 'pending' && !isSender);
@@ -52,6 +53,7 @@ function present(matching, userId) {
     city: matching.city,
     startDate: showDates ? toDay(matching.startDate) : null,
     endDate: showDates ? toDay(matching.endDate) : null,
+    conversation: matching.status === 'accepted' ? { unread, archived: isArchived(matching) } : null,
     person: presentPerson(isSender ? matching.recipient : matching.requester),
   };
 }
@@ -61,7 +63,9 @@ const withPeople = (query) => query.populate('requester recipient', PERSON_FIELD
 router.get('/', async (req, res) => {
   const { id } = req.user;
   const matchings = await withPeople(Matching.find({ $or: [{ requester: id }, { recipient: id }] }).sort({ createdAt: -1 }));
-  res.json(matchings.filter(({ requester, recipient }) => requester && recipient).map((matching) => present(matching, id)));
+  const visible = matchings.filter(({ requester, recipient }) => requester && recipient);
+  res.json(await Promise.all(visible.map(async (matching) =>
+    present(matching, id, matching.status === 'accepted' ? await countUnread(matching, id) : 0))));
 });
 
 router.post('/', validate(schemas.createMatching), async (req, res) => {
@@ -106,6 +110,11 @@ router.post('/', validate(schemas.createMatching), async (req, res) => {
   const recipient = await User.findById(created.recipient).select('email');
   if (recipient) {notify(mailer.sendContactRequest(recipient));}
   res.status(201).json(present(matching, user._id));
+});
+
+router.get('/:id/messages', validate(schemas.objectId, 'params'), validate(schemas.messagePage, 'query'), async (req, res) => {
+  const matching = await findConversation(req.valid.params.id, req.user.id);
+  res.json({ contact: present(matching, req.user.id), ...await listMessages(matching, req.valid.query.before) });
 });
 
 router.patch('/:id', validate(schemas.objectId, 'params'), validate(schemas.answerMatching), async (req, res) => {

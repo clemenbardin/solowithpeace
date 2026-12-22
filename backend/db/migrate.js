@@ -8,6 +8,7 @@ const Trip = require('../models/Trip');
 const TripQuota = require('../models/TripQuota');
 const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
+const Message = require('../models/Message');
 const FeatureFlag = require('../models/FeatureFlag');
 
 const FEATURE_FLAGS = [
@@ -20,7 +21,7 @@ const FEATURE_FLAGS = [
 ];
 
 async function ensureIndexes() {
-  const models = [User, RefreshToken, EmailToken, Trip, TripQuota, ContactAttempt, Matching, FeatureFlag];
+  const models = [User, RefreshToken, EmailToken, Trip, TripQuota, ContactAttempt, Matching, Message, FeatureFlag];
   for (const model of models) {
     await model.syncIndexes();
     console.log(`[Migrate] Index synchronisés : ${model.collection.name}`);

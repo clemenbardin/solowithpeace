@@ -26,6 +26,11 @@ const contactRequestsTotal = new promClient.Counter({
   help: 'Nombre total de demandes de contact',
 });
 
+const messagesSentTotal = new promClient.Counter({
+  name: 'swp_messages_sent_total',
+  help: 'Nombre total de messages envoyés',
+});
+
 const authSuccessTotal = new promClient.Counter({
   name: 'swp_auth_success_total',
   help: 'Nombre de connexions réussies',
@@ -42,6 +47,7 @@ module.exports = {
   httpRequestsDurationMs,
   tripsCreatedTotal,
   contactRequestsTotal,
+  messagesSentTotal,
   authSuccessTotal,
   mongoConnectionStatus,
 };

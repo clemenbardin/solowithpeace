@@ -36,6 +36,13 @@ module.exports = {
   trip,
   createMatching: z.strictObject({ tripId: objectIdString, userId: objectIdString }),
   answerMatching: z.strictObject({ status: z.enum(['accepted', 'declined'], { error: 'Réponse inconnue' }) }),
+  sendMessage: z.strictObject({
+    matchingId: objectIdString,
+    text: text(1000, 'Message').pipe(z.string().min(1, 'Écrivez un message')),
+    clientId: z.uuid({ error: 'Identifiant de message invalide' }),
+  }),
+  conversationEvent: z.strictObject({ matchingId: objectIdString }),
+  messagePage: z.object({ before: objectIdString.optional() }),
   register: z.object({ email, password: newPassword, name, consent }),
   login: z.object({ email, password: z.string({ error: 'Mot de passe requis' }).min(1, 'Mot de passe requis').max(200, 'Mot de passe invalide') }),
   google: z.object({ idToken: z.string({ error: 'idToken Google requis' }).min(1, 'idToken Google requis').max(5000, 'idToken invalide'), consent: z.boolean().optional() }),

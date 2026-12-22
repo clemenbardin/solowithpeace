@@ -32,6 +32,7 @@
 - Protégez les variables suivantes :
   - `MONGO_URI` pour la base de données MongoDB.
   - `JWT_SECRET` pour la signature des tokens.
+  - `MESSAGE_KEYS` pour le chiffrement des messages (à sauvegarder : sans elle, ils sont illisibles).
   - `API_KEY` ou `RENDER_API_KEY` pour les services externes.
   - `NODE_ENV` doit rester configuré par l'environnement et non par le code.
 

@@ -12,7 +12,7 @@ const openAs = async (browser: Browser, email: string, password: string) => {
 const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString().slice(0, 10);
 
 // À lancer sur une base fraîchement alimentée : une même personne ne peut être recontactée avant 7 jours.
-test('une voyageuse contacte une locale, qui accepte', async ({ browser }) => {
+test('une voyageuse contacte une locale, qui accepte, puis elles échangent', async ({ browser }) => {
   const alice = await openAs(browser, 'alice@example.com', 'alice123');
   await alice.goto('/voyages');
   await alice.getByLabel('Ville').fill('Barcelona');
@@ -29,4 +29,18 @@ test('une voyageuse contacte une locale, qui accepte', async ({ browser }) => {
 
   await alice.goto('/contacts');
   await expect(alice.getByRole('heading', { name: 'Contacts acceptés' })).toBeVisible();
+  await alice.getByRole('link', { name: 'Écrire à Amina' }).click();
+  await alice.getByLabel('Votre message').fill('Bonjour Amina, un café samedi ?');
+  await alice.getByRole('button', { name: 'Envoyer' }).click();
+
+  await amina.goto('/dashboard');
+  await amina.getByRole('link', { name: 'Lire' }).click();
+  await expect(amina.getByText('Bonjour Amina, un café samedi ?')).toBeVisible();
+  await expect(alice.getByText('· Lu')).toBeVisible();
+
+  // Les deux sont connectées : la réponse arrive sans recharger la page.
+  await amina.getByLabel('Votre message').pressSequentially('Avec plaisir !');
+  await expect(alice.getByText('Amina écrit…')).toBeVisible();
+  await amina.getByLabel('Votre message').press('Enter');
+  await expect(alice.getByText('Avec plaisir !')).toBeVisible();
 });

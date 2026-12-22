@@ -53,14 +53,23 @@ function LocalCard({ local }: { local: AuthUser['local'] }) {
   );
 }
 
-function RequestsCard() {
+function ContactCards() {
   const { data: contacts } = useApiData<Contact[]>('/api/matchings');
   const waiting = contacts?.filter(({ status, direction }) => status === 'pending' && direction === 'received').length ?? 0;
-  if (!waiting) return null;
+  const unread = contacts?.filter(({ conversation }) => conversation?.unread) ?? [];
   return (
-    <Card title={waiting === 1 ? 'Une demande de contact' : `${waiting} demandes de contact`} action={{ href: '/contacts', label: 'Répondre' }}>
-      <p className="text-zinc-700">Quelqu’un souhaite vous rencontrer. Vous êtes libre d’accepter ou de refuser.</p>
-    </Card>
+    <>
+      {waiting > 0 && (
+        <Card title={waiting === 1 ? 'Une demande de contact' : `${waiting} demandes de contact`} action={{ href: '/contacts', label: 'Répondre' }}>
+          <p className="text-zinc-700">Quelqu’un souhaite vous rencontrer. Vous êtes libre d’accepter ou de refuser.</p>
+        </Card>
+      )}
+      {unread.length > 0 && (
+        <Card title="Nouveaux messages" action={{ href: unread.length === 1 ? `/chat/${unread[0].id}` : '/contacts', label: 'Lire' }}>
+          <p className="text-zinc-700">{unread.map(({ person }) => person.firstName).join(', ')}</p>
+        </Card>
+      )}
+    </>
   );
 }
 
@@ -71,7 +80,7 @@ export default function DashboardPage() {
   return (
     <MemberShell user={user} title={`Bonjour ${user.name.split(' ')[0]}`}>
       {!user.emailVerified && <EmailVerificationBanner email={user.email} />}
-      {user.role !== 'Admin' && <RequestsCard />}
+      {user.role !== 'Admin' && <ContactCards />}
       {user.role === 'Voyageur' && <TravellerCard />}
       {user.role === 'Local' && <LocalCard local={user.local} />}
       {user.role !== 'Admin' && (

@@ -18,6 +18,7 @@ const customConfig = {
     'app/dashboard/**/*.tsx',
     'app/voyages/**/*.tsx',
     'app/contacts/**/*.tsx',
+    'app/chat/**/*.tsx',
     'app/onboarding/**/*.tsx',
     'app/mot-de-passe-oublie/**/*.tsx',
     'app/reinitialisation/**/*.tsx',

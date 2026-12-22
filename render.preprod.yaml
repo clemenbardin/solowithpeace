@@ -19,10 +19,12 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true      # Render génère un secret aléatoire sécurisé
+      - key: MESSAGE_KEYS
+        generateValue: true      # Clé AES-256 des messages : la perdre rend les messages illisibles
       - key: PROXY_SECRET
         generateValue: true      # Partagé avec le frontend (IP réelle des visiteurs)
       - key: APP_URL
-        sync: false              # URL publique du frontend, utilisée dans les emails
+        sync: false              # URL publique du frontend : emails et origine autorisée pour la messagerie
       - key: SMTP_URL
         sync: false              # smtps://user:pass@hote:465
       - key: MAIL_FROM
@@ -55,5 +57,5 @@ services:
       - key: CLIENT_IP_HEADER
         value: cf-connecting-ip
       - key: NEXT_PUBLIC_API_URL
-        sync: false              # À renseigner après le déploiement du backend
+        sync: false              # À renseigner après le déploiement du backend, puis redéployer (lue au build)
                                  # Valeur : https://swp-backend.onrender.com

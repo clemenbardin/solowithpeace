@@ -20,8 +20,9 @@
 | `PORT` | `5000` |
 | `MONGO_URI` | URI MongoDB Atlas |
 | `JWT_SECRET` | Clé secrète aléatoire |
+| `MESSAGE_KEYS` | Clé de chiffrement des messages (`openssl rand -base64 32`), à sauvegarder |
 | `PROXY_SECRET` | Clé secrète aléatoire, **identique** à celle du frontend |
-| `APP_URL` | URL publique du frontend (liens des emails) |
+| `APP_URL` | URL publique du frontend, sans `/` final (liens des emails, origine autorisée pour la messagerie) |
 | `SMTP_URL` | `smtps://user:pass@hote:465` — sans elle, aucun email ne part |
 | `MAIL_FROM` | Expéditeur, ex. `SoloWithPeace <no-reply@domaine>` |
 | `GOOGLE_CLIENT_ID` | Client OAuth Google (facultatif) |
@@ -32,6 +33,7 @@
 |----------|--------|
 | `NODE_ENV` | `production` |
 | `BACKEND_URL` | `https://swp-backend-ohy0.onrender.com` |
+| `NEXT_PUBLIC_API_URL` | Même URL : adresse de la messagerie, lue **au build** (redéployer après un changement) |
 | `PROXY_SECRET` | Identique à celle du backend |
 | `CLIENT_IP_HEADER` | `cf-connecting-ip` |
 
@@ -43,7 +45,7 @@
 
 ## Proxy frontend → backend
 
-Le frontend ne contacte jamais le backend directement depuis le navigateur. Toutes les requêtes `/api/*` passent par une route Next.js côté serveur :
+Sauf la messagerie (Socket.IO, voir [architecture.md](architecture.md#messagerie-temps-réel)), le navigateur ne contacte jamais le backend directement. Toutes les requêtes `/api/*` passent par une route Next.js côté serveur :
 
 ```
 Navigateur → /api/trips
@@ -54,8 +56,8 @@ Navigateur → /api/trips
 ```
 
 **Pourquoi ce design :**
-- L'URL du backend n'est pas baked dans le build — on peut la changer sans rebuilder
-- Le backend n'a pas besoin d'exposer des headers CORS permissifs
+- L'URL de l'API n'est pas figée au build — on peut la changer sans rebuilder (contrairement à celle de la messagerie)
+- Aucun CORS sur l'API ; la messagerie n'autorise que `APP_URL`
 - Fonctionne identiquement en local (`BACKEND_URL=http://backend:5000`) et en production
 
 ---

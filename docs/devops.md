@@ -107,8 +107,8 @@ docker compose up -d
 Le déploiement se fait automatiquement depuis Render à chaque push sur la branche configurée.
 
 Variables à configurer sur Render (voir [docs/render.md](render.md)) :
-- `MONGO_URI`, `JWT_SECRET` sur le backend
-- `BACKEND_URL` sur le frontend
+- `MONGO_URI`, `JWT_SECRET`, `MESSAGE_KEYS`, `APP_URL` sur le backend
+- `BACKEND_URL`, `NEXT_PUBLIC_API_URL` sur le frontend
 
 ### Seed base de données
 

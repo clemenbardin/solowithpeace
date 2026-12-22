@@ -10,6 +10,8 @@ export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
+export const getAccessToken = () => accessToken;
+
 async function requestRefresh(): Promise<Session | null> {
   try {
     const res = await fetch('/api/auth/refresh', { method: 'POST' });

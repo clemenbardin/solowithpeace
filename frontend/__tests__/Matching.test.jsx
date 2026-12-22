@@ -81,12 +81,14 @@ describe('suggestions', () => {
 describe('Mes contacts', () => {
   it('range les demandes et masque celles que j’ai refusées', async () => {
     respond(reply(200, [
-      contact('1', 'pending', 'received', 'Ana'), contact('2', 'accepted', 'sent', 'Bob'),
+      contact('1', 'pending', 'received', 'Ana'), { ...contact('2', 'accepted', 'sent', 'Bob'), conversation: { unread: 2, archived: false } },
       contact('3', 'pending', 'sent', 'Cléo'), contact('4', 'declined', 'sent', 'Dan'), contact('5', 'declined', 'received', 'Eva'),
     ]));
     render(<ContactsPage />);
     expect(within(await card('Ana')).getByRole('button', { name: 'Accepter' })).toBeInTheDocument();
-    expect(within(await card('Bob')).getByText(/messagerie/)).toBeInTheDocument();
+    const bob = within(await card('Bob'));
+    expect(bob.getByRole('link', { name: 'Écrire à Bob' })).toHaveAttribute('href', '/chat/2');
+    expect(bob.getByText('2 nouveaux messages')).toBeInTheDocument();
     expect(within(await card('Bob')).getByText(/Lyon, du 12 juin au 14 juin 2099/)).toBeInTheDocument();
     expect(within(await card('Cléo')).getByText('En attente de réponse')).toBeInTheDocument();
     expect(within(await card('Cléo')).getByText('Lyon')).toBeInTheDocument();
@@ -120,6 +122,14 @@ describe('Mes contacts', () => {
     render(<ContactsPage />);
     expect(await screen.findByText(/Vous recevrez un email/)).toBeInTheDocument();
   });
+});
+
+it('le tableau de bord signale les nouveaux messages', async () => {
+  mockAuth.user = { ...mockAuth.user, role: 'Local' };
+  respond(reply(200, [{ ...contact('2', 'accepted', 'sent', 'Bob'), conversation: { unread: 1, archived: false } }]));
+  render(<DashboardPage />);
+  expect(await screen.findByRole('heading', { name: 'Nouveaux messages' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Lire' })).toHaveAttribute('href', '/chat/2');
 });
 
 it('le tableau de bord signale les demandes reçues', async () => {

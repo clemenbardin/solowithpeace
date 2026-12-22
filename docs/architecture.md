@@ -33,6 +33,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   GET  /api/users/me            → Profil (Bearer token)            │
 │   /api/trips                    → Mes voyages (JWT)                │
 │   /api/matchings                → Demandes de contact (JWT)        │
+│   /socket.io                    → Messagerie (direct, sans proxy)  │
 │                                                                    │
 │   middleware/metrics.js  → prom-client (Golden Signals + métier)   │
 └─────────────────────┬──────────────────────────────────────────────┘
@@ -43,6 +44,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   Collection users        → Comptes utilisateurs                   │
 │   Collection trips        → Voyages personnels                     │
 │   Collection matchings    → Demandes de contact                    │
+│   Collection conversations → Messages chiffrés                     │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -93,7 +95,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 | Port | Service | Accès | Usage |
 |------|---------|-------|-------|
 | 3000 | Frontend Next.js | Public | Interface utilisateur |
-| 5000 | Backend Express | Public | API REST (via proxy frontend) |
+| 5000 | Backend Express | Public | API REST (via proxy frontend), messagerie (direct) |
 | 9090 | Prometheus | Dev/Ops | Requêtage PromQL |
 | 3001 | Grafana | Dev/Ops | Dashboards monitoring |
 | 9093 | Alertmanager | Dev/Ops | Gestion alertes |
@@ -127,6 +129,26 @@ En production (`docker-compose.prod.yml`), seuls les ports 3000 et 5000 sont exp
 - Google n'est lié à un compte existant que pour Gmail et Workspace ; si l'email n'était pas confirmé, le mot de passe est retiré
 - Entrées validées par Zod (auth et profil), en-têtes Helmet, CSP côté frontend
 - Limites par IP : 100 requêtes/min, 10/min sur les routes qui reçoivent un identifiant ou un secret
+
+---
+
+## Messagerie temps réel
+
+Le navigateur se connecte directement au backend (`/socket.io`, WebSocket avec repli HTTP) : le proxy Next.js ne relaie pas les WebSockets. Seule l'origine `APP_URL` est autorisée, et l'authentification utilise le token d'accès (`auth.token`), jamais le cookie. À l'expiration du token, le serveur coupe ; le navigateur renouvelle sa session et se reconnecte.
+
+| Événement | Sens | Contenu |
+|-----------|------|---------|
+| `message` | client → serveur | `{ matchingId, text, clientId }` → `{ ok, message }` ou `{ ok: false, code, message }` |
+| `typing`, `read` | client → serveur | `{ matchingId }` |
+| `message` | serveur → client | `{ matchingId, message: { id, senderId, text, createdAt, readAt } }` |
+| `typing` | serveur → client | `{ matchingId }` |
+| `read` | serveur → client | `{ matchingId, readAt }` |
+
+- Une salle par membre plutôt que par conversation : le droit d'accès est relu en base à chaque événement, il n'y a pas d'abonnement à révoquer.
+- Limites par membre : 30 messages, 60 `typing` et 120 `read` par minute ; 10 connexions simultanées ; 1 000 caractères par message.
+- À chaque reconnexion, le navigateur recharge la dernière page pour rattraper les messages manqués.
+- Un destinataire non connecté reçoit un email, sans le contenu du message, un seul tant qu'il n'a pas lu.
+- Les salles et les limites sont en mémoire : au-delà d'une instance du backend, il faudra un adaptateur Redis.
 
 ---
 

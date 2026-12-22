@@ -1,3 +1,5 @@
+import { formatStay } from './trips';
+
 export type Person = {
   id: string;
   firstName: string;
@@ -25,5 +27,9 @@ export type Contact = {
   city: string;
   startDate: string | null; // masquées tant que la personne contactée n'a pas accepté
   endDate: string | null;
+  conversation: { unread: number; archived: boolean } | null; // seulement si le contact est accepté
   person: Person;
 };
+
+export const whereAndWhen = ({ city, startDate, endDate }: Contact) =>
+  startDate && endDate ? `${city}, ${formatStay({ destination: city, startDate, endDate }).toLowerCase()}` : city;

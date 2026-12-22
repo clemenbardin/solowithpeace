@@ -26,6 +26,7 @@ services:
       - PORT=5000
       - NODE_ENV=development
       - JWT_SECRET=${JWT_SECRET:-dev_secret_local}
+      - MESSAGE_KEYS=${MESSAGE_KEYS:-Y2xlLWRlLWRldi1zd3AtYS1uZS1wYXMtdXRpbGlzZXI=}
       - MONGO_URI=mongodb://mongo:27017/solowithpeace
       - MONGO_DB_NAME=solowithpeace
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}

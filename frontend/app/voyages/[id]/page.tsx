@@ -68,7 +68,7 @@ export default function TripPage() {
         )}
         {trip && confirming && (
           <div role="group" aria-label="Confirmer la suppression" className="flex flex-wrap items-center gap-3">
-            <span>Supprimer définitivement ?</span>
+            <span>Supprimer définitivement ? Les contacts et conversations liés à ce voyage seront effacés, chez vous comme chez vos contacts.</span>
             <button type="button" autoFocus onClick={() => setConfirming(false)} className="rounded-full border border-zinc-300 bg-white px-4 py-2">Annuler</button>
             <button type="button" onClick={remove} disabled={deleting} className="rounded-full bg-rose-800 px-4 py-2 text-white hover:bg-rose-900 disabled:opacity-60">Supprimer</button>
           </div>

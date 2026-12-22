@@ -16,6 +16,7 @@ L’objectif de la phase 3 est de compléter la stratégie de tests, de mettre e
   - `health.test.js`
   - `trips.test.js`
   - `matching.test.js`
+  - `messages.test.js`
 - Ces tests couvrent les routes principales et vérifient la logique métier du backend.
 
 ### Setup / Teardown et isolation
