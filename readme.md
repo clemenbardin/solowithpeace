@@ -234,7 +234,7 @@ Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige
 | `POST` | `/api/auth/logout` | Cookie | Fermer la session |
 | `POST` | `/api/auth/forgot-password` | Non | Recevoir un lien de réinitialisation |
 | `POST` | `/api/auth/reset-password` | Lien email | Choisir un nouveau mot de passe |
-| `POST` | `/api/auth/verify-email` | Lien email | Confirmer son adresse |
+| `POST` | `/api/auth/verify-email` | Bearer JWT + lien email | Confirmer son adresse |
 | `POST` | `/api/auth/resend-verification` | Bearer JWT | Renvoyer le lien de confirmation |
 
 ### Profil
@@ -299,8 +299,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 119/119 | **93%** |
-| Frontend | 58/58 | **97%** (modules critiques) |
+| Backend | 120/120 | **93%** |
+| Frontend | 65/65 | **97%** (modules critiques) |
 
 ### Architecture des tests
 

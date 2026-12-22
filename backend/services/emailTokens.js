@@ -17,7 +17,7 @@ async function sendEmailToken(user, purpose) {
 }
 
 // Usage unique : le token est supprimé en même temps qu'il est lu.
-const consumeEmailToken = (token, purpose) =>
-  EmailToken.findOneAndDelete({ tokenHash: hashToken(token), purpose, expiresAt: { $gt: new Date() } });
+const consumeEmailToken = (token, purpose, owner = {}) =>
+  EmailToken.findOneAndDelete({ ...owner, tokenHash: hashToken(token), purpose, expiresAt: { $gt: new Date() } });
 
 module.exports = { sendEmailToken, consumeEmailToken };

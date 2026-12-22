@@ -175,8 +175,10 @@ router.post('/reset-password', authLimiter, validate(schemas.resetPassword), asy
   res.status(204).end();
 });
 
-router.post('/verify-email', authLimiter, validate(schemas.verifyEmail), async (req, res) => {
-  const verification = await consumeEmailToken(req.valid.body.token, 'verify');
+// La session est exigée : sinon, le propriétaire d'une adresse pourrait confirmer d'un clic
+// un compte créé par quelqu'un d'autre, avec un mot de passe qu'il ne connaît pas.
+router.post('/verify-email', authLimiter, verifyToken, validate(schemas.verifyEmail), async (req, res) => {
+  const verification = await consumeEmailToken(req.valid.body.token, 'verify', { user: req.user.id });
   if (!verification) {throw new ApiError(400, 'LINK_INVALID', 'Ce lien est invalide ou a expiré');}
   await User.updateOne({ _id: verification.user }, { $set: { emailVerifiedAt: new Date() } });
   res.status(204).end();

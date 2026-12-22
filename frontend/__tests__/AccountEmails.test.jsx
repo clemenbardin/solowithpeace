@@ -7,6 +7,9 @@ import EmailVerificationBanner from '../components/EmailVerificationBanner';
 
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('token=abc') }));
 
+let mockUser = { email: 'lea@test.com' };
+jest.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: mockUser, loading: false }) }));
+
 const respond = (status, body = {}) => {
   global.fetch = jest.fn().mockResolvedValue({ status, ok: status < 300, json: async () => body });
 };
@@ -50,4 +53,11 @@ describe.each(FLOWS)('%s', (_name, page, act, path, body, success) => {
     await act();
     expect(await screen.findByText(/Connexion au serveur impossible/)).toBeInTheDocument();
   });
+});
+
+it('la confirmation demande d’abord de se connecter', () => {
+  mockUser = null;
+  render(<VerifyEmailPage />);
+  expect(screen.getByRole('link', { name: 'Se connecter' })).toBeInTheDocument();
+  expect(screen.queryByRole('button')).toBeNull();
 });

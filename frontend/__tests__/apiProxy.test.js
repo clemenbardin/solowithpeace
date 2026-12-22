@@ -23,7 +23,7 @@ describe('proxy /api', () => {
 
   it('transmet le corps et l’en-tête Authorization', async () => {
     await call(POST, 'http://front/api/auth/login', {
-      method: 'POST', body: '{"a":1}', headers: { authorization: 'Bearer abc' },
+      method: 'POST', body: '{"a":1}', headers: { authorization: 'Bearer abc', 'content-type': 'application/json' },
     }, ['auth', 'login']);
     const [, init] = global.fetch.mock.calls[0];
     expect(init.method).toBe('POST');
@@ -40,6 +40,25 @@ describe('proxy /api', () => {
     expect(global.fetch.mock.calls[0][1].headers.Cookie).toBe('swp_refresh=x');
     expect(res.status).toBe(204);
     expect(res.headers.getSetCookie()).toEqual(['a=1; HttpOnly', 'b=2']);
+  });
+
+  describe('requêtes forgées par un autre site', () => {
+    const login = (headers) => call(POST, 'http://front/api/auth/login', { method: 'POST', body: '{"a":1}', headers }, ['auth', 'login']);
+
+    it.each([
+      [{ 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' }, 403],
+      [{ 'sec-fetch-site': 'same-site', 'content-type': 'application/json' }, 403],
+      [{ 'content-type': 'text/plain' }, 415],
+      [{ 'content-type': 'application/x-www-form-urlencoded' }, 415],
+      [{ 'content-type': 'text/plain; application/json' }, 415],
+    ])('refuse %j', async (headers, status) => {
+      expect((await login(headers)).status).toBe(status);
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('accepte le site lui-même', async () => {
+      expect((await login({ 'sec-fetch-site': 'same-origin', 'content-type': 'application/json; charset=utf-8' })).status).toBe(201);
+    });
   });
 
   describe('IP du visiteur', () => {

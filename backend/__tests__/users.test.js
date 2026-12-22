@@ -73,6 +73,13 @@ describe('/api/users', () => {
     expect((await patch(body)).status).toBe(400);
   });
 
+  it('neutralise les balises imbriquées et rejette vite un texte démesuré', async () => {
+    expect((await patch({ bio: '<<<img src=x>' })).body.bio).toBe('img src=x>');
+    const start = Date.now();
+    expect((await patch({ bio: '<'.repeat(45_000) })).status).toBe(400);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
   it('met à jour les initiales avec le nom', async () => {
     expect((await patch({ name: 'Zoé Petit' })).body.avatar_initials).toBe('ZP');
   });

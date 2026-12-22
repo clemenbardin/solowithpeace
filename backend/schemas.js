@@ -2,10 +2,10 @@ const { z } = require('zod');
 const { SELECTABLE_ROLES, INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES } = require('./constants/profile');
 
 // Neutralise les balises HTML (« <3 » reste intact) ; l'échappement à l'affichage reste assuré par React.
-const stripTags = (value) => value.replace(/<+(?=[a-z/!?])/gi, '');
-const text = (max, label) => z.string({ error: `${label} requis` }).transform(stripTags).pipe(
-  z.string().trim().max(max, `${label} : ${max} caractères maximum`)
-);
+const stripTags = (value) => value.replace(/(?<!<)<+(?=[a-z/!?])/gi, '');
+// Longueur vérifiée avant le nettoyage, pour ne jamais traiter un texte démesuré.
+const text = (max, label) => z.string({ error: `${label} requis` }).trim()
+  .max(max, `${label} : ${max} caractères maximum`).transform(stripTags).pipe(z.string().trim());
 
 const email = z.string({ error: 'Email requis' }).trim().toLowerCase().max(254, 'Email invalide').pipe(z.email('Email invalide'));
 const name = text(80, 'Nom').pipe(z.string().min(1, 'Nom requis'));

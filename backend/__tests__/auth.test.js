@@ -206,7 +206,9 @@ describe('Mot de passe oublié', () => {
 
   it('refuse un lien expiré ou prévu pour un autre usage', async () => {
     const { token } = await requestReset();
-    expect((await post('verify-email', { token })).status).toBe(400);
+    const { body } = await post('login', USER);
+    const asVerify = await request(app).post('/api/auth/verify-email').set('Authorization', `Bearer ${body.token}`).send({ token });
+    expect(asVerify.status).toBe(400);
     await EmailToken.updateMany({}, { expiresAt: new Date(Date.now() - 1000) });
     expect((await post('reset-password', { token, password: 'nouveau-mdp' })).status).toBe(400);
   });
@@ -227,8 +229,14 @@ describe('Confirmation de l’email', () => {
     expect((await resend()).status).toBe(202);
     const second = mailer.sendVerification.mock.calls[1][1];
 
-    expect((await post('verify-email', { token: first })).status).toBe(400);
-    expect((await post('verify-email', { token: second })).status).toBe(204);
+    const verify = (token, bearer) => request(app).post('/api/auth/verify-email').set('Authorization', `Bearer ${bearer}`).send({ token });
+    const stranger = (await post('login', USER)).body.token;
+    expect((await post('verify-email', { token: second })).status).toBe(401);
+    expect((await verify(second, stranger)).status).toBe(400);
+    expect((await User.findOne({ email: NEW_USER.email })).emailVerifiedAt).toBeUndefined();
+
+    expect((await verify(first, body.token)).status).toBe(400);
+    expect((await verify(second, body.token)).status).toBe(204);
     expect((await User.findOne({ email: NEW_USER.email })).emailVerifiedAt).toBeInstanceOf(Date);
 
     await resend();
