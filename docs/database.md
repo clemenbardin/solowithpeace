@@ -79,6 +79,10 @@ Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas
 
 Trace `requester` / `recipient` de chaque demande envoyée, gardée 7 jours même si le voyage est supprimé. Couple unique : pas de relance de la même personne pendant ce délai, et 20 demandes au plus par 24 h.
 
+### `tripwindows`
+
+Dates essayées par membre et par ville, gardées 7 jours même si le voyage est supprimé. Au plus 4 par ville : au-delà, l'API répond 429, pour empêcher de déduire les dates d'une autre personne en déplaçant son propre séjour.
+
 > Les anciennes collections `testimonials` et `activities` ne sont plus utilisées ni supprimées automatiquement.
 
 ---

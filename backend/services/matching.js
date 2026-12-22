@@ -112,8 +112,15 @@ async function syncMatchings(trip) {
   for (const matching of pending) {
     const { requesterTrip, recipientTrip, recipient } = matching;
     const cityKey = recipientTrip ? recipientTrip.destinationKey : recipient?.local?.cityKey;
-    const stay = requesterTrip && requesterTrip.destinationKey === cityKey && commonStay(requesterTrip, recipientTrip || requesterTrip);
-    const possible = stay && (recipientTrip || commonWeekdays(stay, recipient.local.weekdays).length);
+    let stay = requesterTrip && requesterTrip.destinationKey === cityKey && commonStay(requesterTrip, recipientTrip || requesterTrip);
+    if (stay && recipientTrip?._id.equals(trip._id)) {
+      // Le destinataire ne découvre pas d'autres jours du demandeur en allongeant son propre séjour.
+      stay = {
+        startDate: later(stay.startDate, toDay(matching.startDate)),
+        endDate: earlier(stay.endDate, toDay(matching.endDate)),
+      };
+    }
+    const possible = stay && stay.startDate <= stay.endDate && (recipientTrip || commonWeekdays(stay, recipient.local.weekdays).length);
     if (possible) {
       await Matching.updateOne({ _id: matching._id }, { startDate: fromDay(stay.startDate), endDate: fromDay(stay.endDate) });
     } else {

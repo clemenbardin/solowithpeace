@@ -104,6 +104,20 @@ describe('/api/trips', () => {
     expect((await api('post', '', TRIP)).body.code).toBe('TOO_MANY_TRIPS');
   });
 
+  it('empêche de balayer les dates d’une ville, même en supprimant ses voyages', async () => {
+    const attempt = async (day) => {
+      const res = await api('post', '', { ...TRIP, startDate: inDays(day), endDate: inDays(day) });
+      if (res.status === 201) {await api('delete', `/${res.body.id}`);}
+      return res.status;
+    };
+    for (const day of [10, 11, 12, 13]) {expect(await attempt(day)).toBe(201);}
+    expect(await attempt(14)).toBe(429);
+    expect(await attempt(10)).toBe(201); // dates déjà essayées
+    const { id } = (await api('post', '', { ...TRIP, destination: 'Lyon' })).body;
+    expect((await api('put', `/${id}`, { ...TRIP, endDate: inDays(30) })).body.code).toBe('TOO_MANY_CHANGES');
+    expect((await api('get', `/${id}`)).body.destination).toBe('Lyon');
+  });
+
   it('distingue les séjours en cours et terminés', async () => {
     const past = await insert(-10, -5);
     const current = await insert(-3, 0);

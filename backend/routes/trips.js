@@ -1,5 +1,6 @@
 const express = require('express');
 const Trip = require('../models/Trip');
+const TripWindow = require('../models/TripWindow');
 const User = require('../models/User');
 const schemas = require('../schemas');
 const validate = require('../middleware/validate');
@@ -13,6 +14,7 @@ const { tripsCreatedTotal } = require('../metrics');
 const router = express.Router();
 
 const MAX_UPCOMING_TRIPS = 20;
+const MAX_WINDOWS_PER_CITY = 4; // sur 7 jours, voir TripWindow
 
 // Un voyage n'est visible que par son propriétaire ; pour les autres il n'existe pas.
 router.use(verifyToken);
@@ -59,6 +61,21 @@ async function assertNoDuplicate(owner, fields, ignoredId) {
   }
 }
 
+// Enregistre avant de compter : des envois simultanés ne peuvent pas dépasser la limite.
+async function recordWindow(owner, { destination, destinationKey: cityKey, startDate, endDate }) {
+  let attempt;
+  try {
+    attempt = await TripWindow.create({ owner, cityKey, startDate, endDate });
+  } catch (err) {
+    if (err.code === 11000) {return;} // dates déjà essayées : rien de nouveau à en apprendre
+    throw err;
+  }
+  if (await TripWindow.countDocuments({ owner, cityKey }) > MAX_WINDOWS_PER_CITY) {
+    await attempt.deleteOne();
+    throw new ApiError(429, 'TOO_MANY_CHANGES', `Vous avez changé plusieurs fois de dates à ${destination}. Réessayez dans quelques jours.`);
+  }
+}
+
 router.get('/', async (req, res) => {
   const trips = await Trip.find({ owner: req.user.id }).sort({ startDate: 1 });
   res.json(trips.map(present));
@@ -79,6 +96,7 @@ router.post('/', validate(schemas.trip), async (req, res) => {
   }
   const fields = toFields(req.valid.body);
   await assertNoDuplicate(user._id, fields);
+  await recordWindow(user._id, fields);
 
   const trip = await Trip.create({ ...fields, owner: user._id });
   tripsCreatedTotal.inc();
@@ -119,6 +137,7 @@ router.put('/:id', validate(schemas.trip), async (req, res) => {
   if (startDate !== toDay(trip.startDate)) {assertNotPast(startDate);} // séjour en cours : l'arrivée reste valable
   const fields = toFields(req.valid.body);
   await assertNoDuplicate(trip.owner, fields, trip._id);
+  await recordWindow(trip.owner, fields);
   await trip.set(fields).save();
   await syncMatchings(trip);
   res.json(present(trip));

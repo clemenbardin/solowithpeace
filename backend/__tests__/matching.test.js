@@ -252,6 +252,18 @@ describe('Matching', () => {
       expect(await dates(thomas)).toEqual([[inDays(12), inDays(20)]]);
     });
 
+    it('le destinataire ne découvre pas d’autres jours en allongeant son séjour', async () => {
+      await ask(thomas);
+      const move = (start, end) => as(thomas)('put', `/trips/${thomasTrip._id}`, { destination: 'Barcelone', startDate: inDays(start), endDate: inDays(end) });
+      const received = async () => (await as(thomas)('get', '/matchings')).body.map(({ startDate, endDate }) => [startDate, endDate]);
+      await move(1, 60);
+      expect(await received()).toEqual([[inDays(12), inDays(14)]]);
+      await move(1, 13);
+      expect(await received()).toEqual([[inDays(12), inDays(13)]]);
+      await move(1, 11); // encore un jour commun avec Léa, mais hors des jours de la demande
+      expect(await received()).toEqual([]);
+    });
+
     it.each([[{ destination: 'Lyon' }, 0], [{ endDate: inDays(11) }, 1]])('retire les demandes devenues impossibles : %j', async (change, left) => {
       await ask(thomas);
       await ask(amina);
