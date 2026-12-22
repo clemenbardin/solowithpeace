@@ -6,6 +6,7 @@ const Trip = require('../models/Trip');
 const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
 const FeatureFlag = require('../models/FeatureFlag');
+const assertSeedAllowed = require('./assertSeedAllowed');
 const { buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
 const { VOYAGEUR_COUNT, buildTripsWithMembers } = require('./factories/tripFactory');
 
@@ -31,9 +32,7 @@ const FEATURE_FLAGS = [
 ];
 
 async function seed() {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Seed interdit en production : il crée des comptes de démonstration aux mots de passe connus');
-  }
+  assertSeedAllowed(process.env, process.argv);
 
   const reset = process.argv.includes('--reset');
   const uri = process.env.MONGO_URI;

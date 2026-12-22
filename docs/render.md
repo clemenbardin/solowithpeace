@@ -51,14 +51,16 @@ Navigateur → /api/trips
 
 ---
 
-## Seed base de données (première mise en production)
+## Initialisation de la base (première mise en production)
 
 ```bash
 cd backend
-node db/seed.js --reset
+npm run migrate
 ```
 
-Nécessite que `MONGO_URI` soit défini dans `backend/.env`.
+`migrate` crée les index et les feature flags, sans aucun compte. **Ne jamais lancer le seed en production** : il crée des comptes aux mots de passe connus (dont `admin@admin.com`) et `--reset` vide la base. Il est refusé hors `NODE_ENV=development|test` et hors base locale.
+
+Si le seed a déjà été lancé en production, supprimer ces comptes de démonstration.
 
 ---
 

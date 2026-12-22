@@ -276,7 +276,7 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 51/51 | **86%** |
+| Backend | 63/63 | **86%** |
 | Frontend | 24/24 | **90%** (modules critiques) |
 
 ### Architecture des tests
@@ -341,7 +341,7 @@ Les secrets CI (tokens GHCR) sont stockés dans GitHub Secrets. Aucun secret n'e
 
 Le déploiement passe par les blueprints `render.preprod.yaml` (branche `develop`) et `render.prod.yaml` (branche `main`). Voir [docs/render.md](docs/render.md) et [docs/deployment.md](docs/deployment.md).
 
-`JWT_SECRET` est obligatoire : le backend refuse de démarrer sans lui. Le script de seed refuse de s'exécuter en production.
+`JWT_SECRET` est obligatoire : le backend refuse de démarrer sans lui. Le seed est refusé hors `NODE_ENV=development|test` et hors base locale.
 
 ---
 

@@ -113,7 +113,7 @@ Variables à configurer sur Render (voir [docs/render.md](render.md)) :
 ### Seed base de données
 
 ```bash
-cd backend && node db/seed.js --reset
+cd backend && NODE_ENV=development node db/seed.js --reset   # base locale uniquement
 ```
 
 ---
