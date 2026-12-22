@@ -5,6 +5,14 @@ const { tripsJoinedTotal } = require('../metrics');
 
 const router = express.Router();
 
+const EDITABLE_FIELDS = ['title', 'description', 'destination', 'start_date', 'end_date', 'category', 'gradient', 'accommodation'];
+
+function pickEditable(body) {
+  return Object.fromEntries(EDITABLE_FIELDS.filter((key) => body[key] !== undefined).map((key) => [key, body[key]]));
+}
+
+const isValidTotal = (total) => Number.isInteger(total) && total > 0;
+
 router.get('/', async (req, res) => {
   try {
     const { category, limit = 20 } = req.query;
@@ -38,14 +46,16 @@ router.post('/:id/join', verifyToken, async (req, res) => {
     const alreadyMember = trip.members.some((member) => member.user.toString() === req.user.id);
     if (alreadyMember) {return res.status(400).json({ error: 'Vous avez déjà rejoint ce voyage' });}
 
-    const updatedTrip = await Trip.findByIdAndUpdate(
-      req.params.id,
+    // Conditions répétées dans la requête : deux inscriptions simultanées ne peuvent pas prendre la même place.
+    const updatedTrip = await Trip.findOneAndUpdate(
+      { _id: trip._id, spots_left: { $gt: 0 }, 'members.user': { $ne: req.user.id } },
       {
         $push: { members: { user: req.user.id } },
         $inc: { spots_left: -1 },
       },
       { new: true }
     ).populate('members.user', 'name role avatar_initials');
+    if (!updatedTrip) {return res.status(409).json({ error: 'Inscription impossible, veuillez réessayer' });}
     tripsJoinedTotal.inc();
     res.json({ message: 'Inscription confirmée', trip: updatedTrip });
   } catch (err) {
@@ -61,9 +71,11 @@ router.post('/', verifyAdmin, async (req, res) => {
     if (!data.title || !data.destination) {
       return res.status(400).json({ error: 'title et destination requis' });
     }
-    const spots_total = Number(data.spots_total) || 8;
-    const spots_left = typeof data.spots_left !== 'undefined' ? Number(data.spots_left) : spots_total;
-    const trip = await Trip.create({ ...data, spots_total, spots_left, created_by: req.user.id });
+    const spots_total = data.spots_total ? Number(data.spots_total) : 8;
+    if (!isValidTotal(spots_total)) {
+      return res.status(400).json({ error: 'spots_total doit être un entier positif' });
+    }
+    const trip = await Trip.create({ ...pickEditable(data), spots_total, spots_left: spots_total, created_by: req.user.id });
     res.status(201).json(trip);
   } catch (err) {
     console.error('[trips POST /]', err);
@@ -74,12 +86,24 @@ router.post('/', verifyAdmin, async (req, res) => {
 // Admin: update a trip
 router.put('/:id', verifyAdmin, async (req, res) => {
   try {
-    const updates = req.body || {};
-    if (updates.spots_total && !updates.spots_left) {
-      updates.spots_left = updates.spots_total; // if admin changes total, reset left unless provided
+    const body = req.body || {};
+    const updates = pickEditable(body);
+    const existing = await Trip.findById(req.params.id);
+    if (!existing) { return res.status(404).json({ error: 'Voyage non trouvé' }); }
+
+    const filter = { _id: existing._id };
+    if (body.spots_total !== undefined) {
+      const memberCount = existing.members.length;
+      const spots_total = Number(body.spots_total);
+      if (!isValidTotal(spots_total) || spots_total < memberCount) {
+        return res.status(400).json({ error: `spots_total doit être un entier positif, au moins égal au nombre d'inscrits (${memberCount})` });
+      }
+      updates.spots_total = spots_total;
+      updates.spots_left = spots_total - memberCount;
+      filter.members = { $size: memberCount }; // échoue si quelqu'un s'inscrit entre-temps
     }
-    const trip = await Trip.findByIdAndUpdate(req.params.id, updates, { new: true });
-    if (!trip) { return res.status(404).json({ error: 'Voyage non trouvé' }); }
+    const trip = await Trip.findOneAndUpdate(filter, { $set: updates }, { new: true, runValidators: true });
+    if (!trip) { return res.status(409).json({ error: 'Le voyage a changé entre-temps, veuillez réessayer' }); }
     res.json(trip);
   } catch (err) {
     console.error('[trips PUT /:id]', err);

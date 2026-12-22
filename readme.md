@@ -276,7 +276,7 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 63/63 | **86%** |
+| Backend | 75/75 | **87%** |
 | Frontend | 24/24 | **90%** (modules critiques) |
 
 ### Architecture des tests

@@ -181,27 +181,35 @@ describe('Auth Routes', () => {
       expect(saved.authProvider).toBe('google');
     });
 
-    it('lie un compte local existant via googleId', async () => {
+    const mockGoogle = (claims) => {
       process.env.GOOGLE_CLIENT_ID = 'test-client-id.apps.googleusercontent.com';
       jest.spyOn(OAuth2Client.prototype, 'verifyIdToken').mockResolvedValue({
-        getPayload: () => ({
-          sub: 'google-sub-user',
-          email: 'user@user.com',
-          name: 'Utilisateur Test',
-          email_verified: true,
-          iss: 'accounts.google.com',
-        }),
+        getPayload: () => ({ name: 'Test', email_verified: true, iss: 'accounts.google.com', ...claims }),
       });
+      return request(app).post('/api/auth/google').send({ idToken: 'valid.google.token' });
+    };
 
-      const res = await request(app)
-        .post('/api/auth/google')
-        .send({ idToken: 'valid.google.token' });
+    it('ne lie pas automatiquement un compte existant de même email', async () => {
+      const res = await mockGoogle({ sub: 'google-sub-user', email: 'user@user.com' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.token).toBeUndefined();
+      expect((await User.findOne({ email: 'user@user.com' })).googleId).toBeUndefined();
+    });
+
+    it('reconnecte un compte déjà lié à Google', async () => {
+      await mockGoogle({ sub: 'google-sub-retour', email: 'retour@example.com' });
+      const res = await mockGoogle({ sub: 'google-sub-retour', email: 'retour@example.com' });
 
       expect(res.status).toBe(200);
-      expect(res.body.user.email).toBe('user@user.com');
+      expect(res.body.user.email).toBe('retour@example.com');
+    });
 
-      const linked = await User.findOne({ email: 'user@user.com' });
-      expect(linked.googleId).toBe('google-sub-user');
+    it.each([false, undefined])('refuse email_verified=%s', async (email_verified) => {
+      const res = await mockGoogle({ sub: 'google-sub-nv', email: 'nonverifie@example.com', email_verified });
+
+      expect(res.status).toBe(401);
+      expect(await User.exists({ email: 'nonverifie@example.com' })).toBeNull();
     });
   });
 

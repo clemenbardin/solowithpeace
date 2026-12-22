@@ -166,7 +166,7 @@ router.post('/google', async (req, res) => {
     if (!googleId || !email || !allowedIssuers.includes(iss)) {
       return res.status(401).json({ error: 'Claims Google incomplets ou émetteur invalide' });
     }
-    if (emailVerified === false) {
+    if (emailVerified !== true) {
       return res.status(401).json({ error: 'Email Google non vérifié' });
     }
 
@@ -175,25 +175,19 @@ router.post('/google', async (req, res) => {
 
     let user = await User.findOne({ googleId });
     if (!user) {
-      user = await User.findOne({ email: normalizedEmail });
-      if (user) {
-        user.googleId = googleId;
-        if (user.authProvider !== 'google') {
-          user.authProvider = user.password ? 'local' : 'google';
-        }
-        if (!user.name) {user.name = displayName;}
-        if (!user.avatar_initials) {user.avatar_initials = buildInitials(displayName);}
-        await user.save();
-      } else {
-        user = await User.create({
-          email: normalizedEmail,
-          googleId,
-          name: displayName,
-          role: 'Voyageur',
-          avatar_initials: buildInitials(displayName),
-          authProvider: 'google',
-        });
+      // Les emails locaux ne sont pas vérifiés : lier automatiquement permettrait de
+      // préparer un compte au nom d'autrui et d'en garder l'accès par mot de passe.
+      if (await User.exists({ email: normalizedEmail })) {
+        return res.status(409).json({ error: 'Un compte existe déjà avec cet email. Connectez-vous avec votre mot de passe.' });
       }
+      user = await User.create({
+        email: normalizedEmail,
+        googleId,
+        name: displayName,
+        role: 'Voyageur',
+        avatar_initials: buildInitials(displayName),
+        authProvider: 'google',
+      });
     }
 
     const maintenanceError = await enforceMaintenance(user);
