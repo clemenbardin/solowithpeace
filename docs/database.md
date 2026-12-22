@@ -89,7 +89,7 @@ Un document par message (modèle `Message`).
 | `endDate` | Date | Fin du séjour commun |
 | `createdAt` | Date | Envoi |
 
-**Index :** `{ matching, _id }`, `{ matching, sender, clientId }` unique, TTL 30 jours après `endDate`. Lecture seule dès le séjour terminé (un jour de marge). Supprimer un voyage supprime ses messages.
+**Index :** `{ matching, _id }`, `{ matching, sender, clientId }` unique, TTL 30 jours après `endDate`. Lecture seule dès le séjour commun terminé (un jour de marge) ; les jours convenus à l'acceptation ne changent plus, même si un voyage est modifié. Supprimer un voyage supprime ses messages.
 
 **Rotation de clé :** placer la nouvelle clé en tête de `MESSAGE_KEYS` et garder l'ancienne tant que des messages l'utilisent. Une clé perdue rend ses messages illisibles.
 

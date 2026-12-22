@@ -238,14 +238,15 @@ describe('messagerie', () => {
     expect(messages).toHaveLength(2);
   });
 
-  it('suit les nouvelles dates communes, et reste ouverte si elles disparaissent', async () => {
+  it('garde les jours convenus quand un voyage change, sans révéler ceux de l’autre', async () => {
     await send(await join(lea));
     const edit = (change) => api(lea, 'put', `/trips/${leaTrip._id}`, { destination: 'Lyon', startDate: today(), endDate: inDays(20), ...change });
     const ends = async () => [await Matching.findOne(), await Message.findOne()].map(({ endDate }) => endDate.toISOString().slice(0, 10));
-    await edit();
-    expect(await ends()).toEqual([inDays(9), inDays(9)]); // fin du séjour de Thomas
-    await edit({ destination: 'Porto' });
-    expect(await ends()).toEqual([inDays(9), inDays(9)]);
+    for (const change of [{}, { endDate: inDays(1) }, { destination: 'Porto' }]) {
+      expect((await edit(change)).status).toBe(200);
+      expect(await ends()).toEqual([inDays(5), inDays(5)]); // Thomas reste jusqu'au jour 9
+    }
+    expect((await history(lea)).contact.endDate).toBe(inDays(5));
   });
 
   it('efface la conversation avec le voyage', async () => {
