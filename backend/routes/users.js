@@ -1,18 +1,58 @@
 const express = require('express');
 const User = require('../models/User');
+const schemas = require('../schemas');
+const validate = require('../middleware/validate');
+const { verifyToken } = require('../middleware/auth');
+const { buildInitials, ownProfile } = require('../services/profile');
+const { ApiError } = require('../lib/errors');
+const { INTERESTS, CONSENT_VERSION } = require('../constants/profile');
 
 const router = express.Router();
 
-router.get('/:id', async (req, res) => {
-  try {
-    const user = await User.findById(req.params.id)
-      .select('name role avatar_initials bio country languages interests createdAt');
-    if (!user) {return res.status(404).json({ error: 'Utilisateur non trouvé' });}
-    res.json(user);
-  } catch (err) {
-    console.error('[users GET /:id]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
+const notFound = () => new ApiError(404, 'USER_NOT_FOUND', 'Utilisateur non trouvé');
+
+function missingSteps(user) {
+  const { timeSlots, activityTypes, groupSize } = user.preferences || {};
+  return [
+    // D'anciens comptes ont des intérêts libres, inutilisables par le matching.
+    !user.interests.some((interest) => INTERESTS.includes(interest)) && 'interests',
+    !(timeSlots?.length && activityTypes?.length && groupSize) && 'preferences',
+    !user.consents.length && 'consent',
+  ].filter(Boolean);
+}
+
+router.get('/me', verifyToken, async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) {throw notFound();}
+  res.json(ownProfile(user));
+});
+
+router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, res) => {
+  const { consent, completeOnboarding, role, ...changes } = req.valid.body;
+  const user = await User.findById(req.user.id);
+  if (!user) {throw notFound();}
+
+  user.set(changes);
+  if (changes.name) {user.avatar_initials = buildInitials(changes.name);}
+  if (role) {
+    if (user.role === 'Admin') {throw new ApiError(403, 'FORBIDDEN', 'Un administrateur ne peut pas changer de rôle');}
+    user.role = role;
   }
+  if (consent && !user.consents.length) {user.consents.push({ version: CONSENT_VERSION });}
+  if (completeOnboarding) {
+    const missing = missingSteps(user);
+    if (missing.length) {throw new ApiError(422, 'ONBOARDING_INCOMPLETE', 'Votre profil est incomplet', missing);}
+    user.onboardingCompletedAt ??= new Date();
+  }
+  await user.save();
+  res.json(ownProfile(user));
+});
+
+router.get('/:id', validate(schemas.objectId, 'params'), async (req, res) => {
+  const user = await User.findById(req.valid.params.id)
+    .select('name role avatar_initials bio country languages interests createdAt');
+  if (!user) {throw notFound();}
+  res.json(user);
 });
 
 module.exports = router;

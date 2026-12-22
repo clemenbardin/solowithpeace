@@ -1,6 +1,6 @@
 const express = require('express');
 const FeatureFlag = require('../models/FeatureFlag');
-const { verifyAdmin } = require('./auth');
+const { verifyAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 

@@ -1,4 +1,6 @@
 const bcrypt = require('bcryptjs');
+const { INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, CONSENT_VERSION } = require('../../constants/profile');
+const { buildInitials } = require('../../services/profile');
 
 const FIRST_NAMES = [
   'Léa', 'Hugo', 'Chloé', 'Lucas', 'Emma', 'Nathan', 'Camille', 'Louis',
@@ -21,12 +23,6 @@ const COUNTRIES = [
 
 const LANGUAGE_POOL = [
   'Français', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'Portugais', 'Arabe', 'Japonais',
-];
-
-const INTEREST_POOL = [
-  'Randonnée', 'Photo', 'Cuisine locale', 'Musées', 'Plongée', 'Yoga',
-  'Vanlife', 'Culture', 'Gastronomie', 'Rencontres', 'Nature', 'Safari',
-  'Surf', 'Architecture', 'Festivals', 'Trek', 'Vélo', 'Danse',
 ];
 
 const BIOS = [
@@ -57,8 +53,19 @@ function pickMany(arr, count) {
   return result;
 }
 
-function buildInitials(name) {
-  return name.trim().split(/\s+/).map((part) => part[0]).join('').toUpperCase().slice(0, 2);
+// Champs d'un compte ayant terminé son onboarding.
+function completedProfile() {
+  const now = new Date();
+  return {
+    emailVerifiedAt: now,
+    onboardingCompletedAt: now,
+    consents: [{ version: CONSENT_VERSION, acceptedAt: now }],
+    preferences: {
+      timeSlots: pickMany(TIME_SLOTS, 2),
+      activityTypes: pickMany(ACTIVITY_TYPES, 3),
+      groupSize: pick(GROUP_SIZES),
+    },
+  };
 }
 
 function buildUser({ index, passwordHash, overrides = {} }) {
@@ -74,8 +81,9 @@ function buildUser({ index, passwordHash, overrides = {} }) {
     avatar_initials: buildInitials(name),
     country: pick(COUNTRIES),
     languages: pickMany(LANGUAGE_POOL, 1 + Math.floor(Math.random() * 2)),
-    interests: pickMany(INTEREST_POOL, 2 + Math.floor(Math.random() * 2)),
+    interests: pickMany(INTERESTS, 2 + Math.floor(Math.random() * 2)),
     bio: pick(BIOS),
+    ...completedProfile(),
     ...overrides,
   };
 }
@@ -92,7 +100,7 @@ async function buildCoreUsers() {
       bio: 'Organisateur SoloWithPeace, adepte des itinéraires fluides et des groupes bienveillants.',
       country: 'France',
       languages: ['Français', 'Anglais'],
-      interests: ['Organisation', 'Culture', 'Randonnée'],
+      interests: ['Musées', 'Randonnée'],
     },
     {
       email: 'alice@example.com',
@@ -103,7 +111,7 @@ async function buildCoreUsers() {
       bio: 'Voyageuse curieuse, toujours partante pour découvrir une ville à pied.',
       country: 'Belgique',
       languages: ['Français', 'Anglais', 'Espagnol'],
-      interests: ['Photo', 'Cuisine locale', 'Musées'],
+      interests: ['Photographie', 'Gastronomie', 'Musées'],
     },
     {
       email: 'bob@example.com',
@@ -114,7 +122,7 @@ async function buildCoreUsers() {
       bio: 'Fan de nature et de grands espaces, plutôt trek au lever du soleil.',
       country: 'Suisse',
       languages: ['Français', 'Allemand'],
-      interests: ['Trek', 'Safari', 'Vanlife'],
+      interests: ['Randonnée', 'Sport', 'Photographie'],
     },
     {
       email: 'user@user.com',
@@ -125,9 +133,20 @@ async function buildCoreUsers() {
       bio: 'Nouveau membre, prêt à tester ses premières aventures en groupe.',
       country: 'France',
       languages: ['Français'],
-      interests: ['Rencontres', 'Découverte'],
+      interests: ['Cinéma & séries', 'Tech'],
     },
-  ];
+    {
+      email: 'amina@example.com',
+      password: await hash('amina123'),
+      name: 'Amina Lopez',
+      role: 'Local',
+      avatar_initials: 'AL',
+      bio: 'Professeure à Barcelone, j’aime faire découvrir ma ville.',
+      country: 'Espagne',
+      languages: ['Espagnol', 'Français'],
+      interests: ['Gastronomie', 'Street art', 'Musées'],
+    },
+  ].map((user) => ({ ...completedProfile(), ...user }));
 }
 
 async function buildVoyageurs(count) {
@@ -138,5 +157,4 @@ async function buildVoyageurs(count) {
 module.exports = {
   buildCoreUsers,
   buildVoyageurs,
-  buildInitials,
 };

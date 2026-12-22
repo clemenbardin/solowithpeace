@@ -1,232 +1,191 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const FeatureFlag = require('../models/FeatureFlag');
+const schemas = require('../schemas');
+const sessions = require('../services/sessions');
+const { sendEmailToken, consumeEmailToken } = require('../services/emailTokens');
+const { buildInitials, ownProfile } = require('../services/profile');
+const { signAccessToken, verifyToken } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimit');
+const validate = require('../middleware/validate');
+const { ApiError } = require('../lib/errors');
+const { CONSENT_VERSION } = require('../constants/profile');
 const { authSuccessTotal } = require('../metrics');
 
 const router = express.Router();
-const { JWT_SECRET } = process.env;
 
-if (!JWT_SECRET) {
-  throw new Error('JWT_SECRET est requis : définissez-le dans l’environnement (voir .env.example)');
-}
+const BCRYPT_ROUNDS = 12;
+// Comparé quand le compte n'existe pas, pour que le temps de réponse ne le révèle pas.
+const DUMMY_HASH = bcrypt.hashSync('compte-inexistant', BCRYPT_ROUNDS);
+const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 
-function getGoogleClient() {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId) {return null;}
-  return { clientId, client: new OAuth2Client(clientId) };
-}
-
-function buildInitials(name) {
-  return name.trim().split(/\s+/).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
-}
-
-function signSessionToken(user) {
-  return jwt.sign(
-    { id: user._id.toString(), email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  );
-}
-
-function publicUser(user) {
-  return {
-    id: user._id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-    avatar_initials: user.avatar_initials,
-  };
-}
-
-async function enforceMaintenance(user) {
-  if (user.role === 'Admin') {return null;}
-  const maintenanceFlag = await FeatureFlag.findOne({ key: 'maintenance_mode' });
-  if (maintenanceFlag && maintenanceFlag.enabled) {
-    return 'Le site est actuellement en maintenance. Veuillez réessayer plus tard.';
+async function assertNotInMaintenance(user) {
+  if (user.role === 'Admin') {return;}
+  if (await FeatureFlag.exists({ key: 'maintenance_mode', enabled: true })) {
+    throw new ApiError(503, 'MAINTENANCE', 'Le site est actuellement en maintenance. Veuillez réessayer plus tard.');
   }
-  return null;
 }
 
-const verifyToken = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token manquant' });
-  }
-  const token = authHeader.split(' ')[1];
+const sessionBody = (user) => ({ token: signAccessToken(user), user: ownProfile(user) });
+
+async function createUser(data) {
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
-    next();
-  } catch {
-    return res.status(401).json({ error: 'Token invalide ou expiré' });
-  }
-};
-
-router.post('/register', async (req, res) => {
-  try {
-    const { email, password, name } = req.body;
-
-    if (!email || !password || !name) {
-      return res.status(400).json({ error: 'Email, mot de passe et nom requis' });
-    }
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Le mot de passe doit faire au moins 6 caractères' });
-    }
-
-    const existing = await User.findOne({ email: email.toLowerCase().trim() });
-    if (existing) {
-      return res.status(400).json({ error: 'Cet email est déjà utilisé' });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const initials = buildInitials(name);
-
-    const newUser = await User.create({
-      email: email.toLowerCase().trim(),
-      password: hashedPassword,
-      name: name.trim(),
+    return await User.create({
+      ...data,
       role: 'Voyageur',
-      avatar_initials: initials,
-      authProvider: 'local',
+      avatar_initials: buildInitials(data.name),
+      consents: [{ version: CONSENT_VERSION }],
     });
-
-    const token = signSessionToken(newUser);
-    res.status(201).json({ token, user: publicUser(newUser) });
   } catch (err) {
-    console.error('[register]', err);
-    res.status(500).json({ error: "Erreur lors de l'inscription" });
+    if (err.code === 11000) {throw new ApiError(409, 'EMAIL_TAKEN', 'Cet email est déjà utilisé');}
+    throw err;
   }
-});
+}
 
-router.post('/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email et mot de passe requis' });
-    }
-
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user || !user.password) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
-    }
-
-    const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) {
-      return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
-    }
-
-    const maintenanceError = await enforceMaintenance(user);
-    if (maintenanceError) {
-      return res.status(503).json({ error: maintenanceError });
-    }
-
-    authSuccessTotal.inc();
-
-    const token = signSessionToken(user);
-    res.json({ token, user: publicUser(user) });
-  } catch (err) {
-    console.error('[login]', err);
-    res.status(500).json({ error: 'Erreur lors de la connexion' });
+router.post('/register', authLimiter, validate(schemas.register), async (req, res) => {
+  const { email, password, name } = req.valid.body;
+  if (await User.exists({ email })) {
+    throw new ApiError(409, 'EMAIL_TAKEN', 'Cet email est déjà utilisé');
   }
-});
-
-router.post('/google', async (req, res) => {
-  try {
-    const google = getGoogleClient();
-    if (!google) {
-      return res.status(503).json({ error: 'Authentification Google non configurée' });
-    }
-
-    const { idToken } = req.body;
-    if (!idToken || typeof idToken !== 'string') {
-      return res.status(400).json({ error: 'idToken Google requis' });
-    }
-
-    let ticket;
-    try {
-      ticket = await google.client.verifyIdToken({
-        idToken,
-        audience: google.clientId,
-      });
-    } catch (verifyErr) {
-      console.error('[google] verifyIdToken', verifyErr.message);
-      return res.status(401).json({ error: 'Token Google invalide ou expiré' });
-    }
-
-    const payload = ticket.getPayload();
-    if (!payload) {
-      return res.status(401).json({ error: 'Token Google invalide' });
-    }
-
-    const { sub: googleId, email, name, email_verified: emailVerified, iss } = payload;
-    const allowedIssuers = ['accounts.google.com', 'https://accounts.google.com'];
-    if (!googleId || !email || !allowedIssuers.includes(iss)) {
-      return res.status(401).json({ error: 'Claims Google incomplets ou émetteur invalide' });
-    }
-    if (emailVerified !== true) {
-      return res.status(401).json({ error: 'Email Google non vérifié' });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const displayName = (name && name.trim()) || normalizedEmail.split('@')[0];
-
-    let user = await User.findOne({ googleId });
-    if (!user) {
-      // Les emails locaux ne sont pas vérifiés : lier automatiquement permettrait de
-      // préparer un compte au nom d'autrui et d'en garder l'accès par mot de passe.
-      if (await User.exists({ email: normalizedEmail })) {
-        return res.status(409).json({ error: 'Un compte existe déjà avec cet email. Connectez-vous avec votre mot de passe.' });
-      }
-      user = await User.create({
-        email: normalizedEmail,
-        googleId,
-        name: displayName,
-        role: 'Voyageur',
-        avatar_initials: buildInitials(displayName),
-        authProvider: 'google',
-      });
-    }
-
-    const maintenanceError = await enforceMaintenance(user);
-    if (maintenanceError) {
-      return res.status(503).json({ error: maintenanceError });
-    }
-
-    authSuccessTotal.inc();
-
-    const token = signSessionToken(user);
-    res.json({ token, user: publicUser(user) });
-  } catch (err) {
-    console.error('[google]', err);
-    res.status(500).json({ error: 'Erreur lors de la connexion Google' });
-  }
-});
-
-router.post('/logout', (req, res) => {
-  res.json({ message: 'Déconnexion réussie' });
-});
-
-router.get('/me', verifyToken, async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id).select('-password');
-    if (!user) {return res.status(404).json({ error: 'Utilisateur non trouvé' });}
-    res.json(user);
-  } catch (err) {
-    console.error('[me]', err);
-    res.status(500).json({ error: 'Erreur serveur' });
-  }
-});
-
-const verifyAdmin = (req, res, next) => {
-  verifyToken(req, res, () => {
-    if (req.user.role !== 'Admin') {
-      return res.status(403).json({ error: 'Accès administrateur requis' });
-    }
-    next();
+  const user = await createUser({
+    email, name, authProvider: 'local', password: await bcrypt.hash(password, BCRYPT_ROUNDS),
   });
-};
+  await sendEmailToken(user, 'verify');
+  await sessions.issue(res, user._id);
+  res.status(201).json(sessionBody(user));
+});
 
-module.exports = { router, verifyToken, verifyAdmin };
+router.post('/login', authLimiter, validate(schemas.login), async (req, res) => {
+  const { email, password } = req.valid.body;
+  const user = await User.findOne({ email });
+  const isValid = await bcrypt.compare(password, user?.password || DUMMY_HASH);
+  if (!user?.password || !isValid) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email ou mot de passe incorrect');
+  }
+  await assertNotInMaintenance(user);
+  await sessions.issue(res, user._id);
+  authSuccessTotal.inc();
+  res.json(sessionBody(user));
+});
+
+async function verifyGoogleToken(idToken) {
+  const audience = process.env.GOOGLE_CLIENT_ID;
+  if (!audience) {throw new ApiError(503, 'GOOGLE_NOT_CONFIGURED', 'Authentification Google non configurée');}
+
+  let claims;
+  try {
+    claims = (await new OAuth2Client(audience).verifyIdToken({ idToken, audience })).getPayload();
+  } catch (err) {
+    console.error('[google] verifyIdToken', err.message);
+  }
+  if (!claims?.sub || !claims.email || !GOOGLE_ISSUERS.includes(claims.iss)) {
+    throw new ApiError(401, 'GOOGLE_TOKEN_INVALID', 'Token Google invalide ou expiré');
+  }
+  if (claims.email_verified !== true) {
+    throw new ApiError(401, 'GOOGLE_EMAIL_UNVERIFIED', 'Email Google non vérifié');
+  }
+  return { ...claims, email: claims.email.toLowerCase().trim() };
+}
+
+// Google ne garantit la propriété de l'adresse que pour Gmail et les domaines Workspace (hd).
+async function linkGoogleAccount(user, claims) {
+  const isAuthoritative = claims.email.endsWith('@gmail.com') || Boolean(claims.hd);
+  if (user.googleId || user.role === 'Admin' || !isAuthoritative) {
+    throw new ApiError(409, 'ACCOUNT_EXISTS', 'Un compte existe déjà avec cet email. Connectez-vous avec votre mot de passe.');
+  }
+  if (!user.emailVerifiedAt) {
+    // Le mot de passe a pu être choisi par quelqu'un qui ne possède pas l'adresse : il est retiré.
+    user.password = undefined;
+    user.authProvider = 'google';
+    user.emailVerifiedAt = new Date();
+    await sessions.revokeAll(user._id);
+  }
+  user.googleId = claims.sub;
+  await user.save();
+}
+
+router.post('/google', authLimiter, validate(schemas.google), async (req, res) => {
+  const claims = await verifyGoogleToken(req.valid.body.idToken);
+
+  let user = await User.findOne({ googleId: claims.sub });
+  if (!user) {
+    user = await User.findOne({ email: claims.email });
+    if (user) {
+      await linkGoogleAccount(user, claims);
+    } else {
+      if (!req.valid.body.consent) {
+        throw new ApiError(422, 'CONSENT_REQUIRED', 'Aucun compte avec cette adresse. Créez-en un depuis la page d’inscription.');
+      }
+      user = await createUser({
+        email: claims.email,
+        name: claims.name?.trim() || claims.email.split('@')[0],
+        googleId: claims.sub,
+        authProvider: 'google',
+        emailVerifiedAt: new Date(),
+      });
+    }
+  }
+
+  await assertNotInMaintenance(user);
+  await sessions.issue(res, user._id);
+  authSuccessTotal.inc();
+  res.json(sessionBody(user));
+});
+
+// Pas d'authLimiter ici : appelé à chaque chargement de page, avec un token de 256 bits impossible à deviner.
+router.post('/refresh', async (req, res) => {
+  const token = sessions.readCookie(req);
+  if (!token) {return res.status(204).end();} // visiteur anonyme : rien à restaurer
+
+  const session = await sessions.consume(token);
+  const user = session && await User.findById(session.user);
+  if (!user) {
+    sessions.clear(res);
+    throw new ApiError(401, 'SESSION_EXPIRED', 'Session expirée, reconnectez-vous');
+  }
+  await sessions.issue(res, user._id, session.family);
+  await assertNotInMaintenance(user);
+  res.json(sessionBody(user));
+});
+
+router.post('/logout', async (req, res) => {
+  await sessions.end(req, res);
+  res.status(204).end();
+});
+
+router.post('/forgot-password', authLimiter, validate(schemas.forgotPassword), async (req, res) => {
+  const user = await User.findOne({ email: req.valid.body.email });
+  if (user) {await sendEmailToken(user, 'reset');}
+  res.status(202).json({ message: 'Si un compte existe avec cet email, un lien vient d’être envoyé.' });
+});
+
+router.post('/reset-password', authLimiter, validate(schemas.resetPassword), async (req, res) => {
+  const { token, password } = req.valid.body;
+  const reset = await consumeEmailToken(token, 'reset');
+  const user = reset && await User.findById(reset.user);
+  if (!user) {throw new ApiError(400, 'LINK_INVALID', 'Ce lien est invalide ou a expiré');}
+
+  user.password = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  user.emailVerifiedAt ??= new Date(); // le lien prouve la possession de l'adresse
+  await user.save();
+  await sessions.revokeAll(user._id);
+  sessions.clear(res);
+  res.status(204).end();
+});
+
+router.post('/verify-email', authLimiter, validate(schemas.verifyEmail), async (req, res) => {
+  const verification = await consumeEmailToken(req.valid.body.token, 'verify');
+  if (!verification) {throw new ApiError(400, 'LINK_INVALID', 'Ce lien est invalide ou a expiré');}
+  await User.updateOne({ _id: verification.user }, { $set: { emailVerifiedAt: new Date() } });
+  res.status(204).end();
+});
+
+router.post('/resend-verification', authLimiter, verifyToken, async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (user && !user.emailVerifiedAt) {await sendEmailToken(user, 'verify');}
+  res.status(202).json({ message: 'Email de confirmation envoyé.' });
+});
+
+module.exports = router;

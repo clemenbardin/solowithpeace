@@ -1,6 +1,6 @@
 const express = require('express');
 const Trip = require('../models/Trip');
-const { verifyToken, verifyAdmin } = require('./auth');
+const { verifyToken, verifyAdmin } = require('../middleware/auth');
 const { tripsJoinedTotal } = require('../metrics');
 
 const router = express.Router();

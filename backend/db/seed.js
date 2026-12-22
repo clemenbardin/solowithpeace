@@ -2,6 +2,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 
 const User = require('../models/User');
+const RefreshToken = require('../models/RefreshToken');
+const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
 const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
@@ -41,6 +43,8 @@ async function seed() {
 
   if (reset) {
     await User.deleteMany({});
+    await RefreshToken.deleteMany({});
+    await EmailToken.deleteMany({});
     await Trip.deleteMany({});
     await Activity.deleteMany({});
     await Testimonial.deleteMany({});

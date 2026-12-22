@@ -12,6 +12,6 @@ describe('GET /api/health', () => {
   it('retourne 404 pour une route inconnue', async () => {
     const res = await request(app).get('/api/route-inexistante');
     expect(res.status).toBe(404);
-    expect(res.body.error).toBeDefined();
+    expect(res.body.code).toBe('NOT_FOUND');
   });
 });

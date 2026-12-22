@@ -2,6 +2,8 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 
 const User = require('../models/User');
+const RefreshToken = require('../models/RefreshToken');
+const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
 const Activity = require('../models/Activity');
 const Testimonial = require('../models/Testimonial');
@@ -29,7 +31,7 @@ const FEATURE_FLAGS = [
 ];
 
 async function ensureIndexes() {
-  const models = [User, Trip, Activity, Testimonial, FeatureFlag];
+  const models = [User, RefreshToken, EmailToken, Trip, Activity, Testimonial, FeatureFlag];
   for (const model of models) {
     await model.syncIndexes();
     console.log(`[Migrate] Index synchronisés : ${model.collection.name}`);

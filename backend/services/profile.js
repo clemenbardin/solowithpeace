@@ -1,0 +1,23 @@
+const buildInitials = (name) => name.trim().split(/\s+/).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+
+// Profil renvoyé à son propriétaire uniquement.
+const ownProfile = (user) => ({
+  id: user._id,
+  email: user.email,
+  name: user.name,
+  role: user.role,
+  avatar_initials: user.avatar_initials,
+  bio: user.bio || '',
+  interests: user.interests,
+  preferences: {
+    timeSlots: user.preferences?.timeSlots || [],
+    activityTypes: user.preferences?.activityTypes || [],
+    groupSize: user.preferences?.groupSize || null,
+  },
+  emailVerified: Boolean(user.emailVerifiedAt),
+  hasConsented: user.consents.length > 0,
+  onboardingCompleted: Boolean(user.onboardingCompletedAt),
+  createdAt: user.createdAt,
+});
+
+module.exports = { buildInitials, ownProfile };

@@ -1,6 +1,6 @@
 const express = require('express');
 const Testimonial = require('../models/Testimonial');
-const { verifyAdmin } = require('./auth');
+const { verifyAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
