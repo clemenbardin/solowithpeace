@@ -9,6 +9,8 @@ const matchingSchema = new mongoose.Schema({
   recipient:     { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   requesterTrip: { type: mongoose.Schema.Types.ObjectId, ref: 'Trip', required: true },
   recipientTrip: { type: mongoose.Schema.Types.ObjectId, ref: 'Trip' }, // absent si le destinataire est un local
+  recipientStart: { type: Date }, // séjour du destinataire lors de la demande : se réduit, ne s'élargit jamais
+  recipientEnd:  { type: Date },
   city:          { type: String, required: true },
   startDate:     { type: Date, required: true },
   endDate:       { type: Date, required: true },

@@ -67,6 +67,7 @@ Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas
 | `key` | String, unique | Les deux voyages triés, ou `voyage:local:membre` : une seule demande possible, quel que soit celui qui la fait |
 | `requester`, `recipient` | ObjectId → `User` | Demandeur, destinataire |
 | `requesterTrip`, `recipientTrip` | ObjectId → `Trip` | `recipientTrip` absent si le destinataire est un local |
+| `recipientStart`, `recipientEnd` | Date | Séjour du destinataire lors de la demande ; se réduit, ne s'élargit jamais |
 | `city`, `startDate`, `endDate` | String, Date | Ville et jours communs |
 | `score` | Number | 40 à 100, au moment de la demande |
 | `status` | String | `pending`, `accepted`, `declined` |
@@ -79,9 +80,9 @@ Demandes de contact. Les suggestions sont calculées à la volée et ne sont pas
 
 Trace `requester` / `recipient` de chaque demande envoyée, gardée 7 jours même si le voyage est supprimé. Couple unique : pas de relance de la même personne pendant ce délai, et 20 demandes au plus par 24 h.
 
-### `tripwindows`
+### `tripquotas`
 
-Dates essayées par membre et par ville, gardées 7 jours même si le voyage est supprimé. Au plus 4 par ville : au-delà, l'API répond 429, pour empêcher de déduire les dates d'une autre personne en déplaçant son propre séjour.
+Un document par membre et par ville : dates essayées, gardées 7 jours même si le voyage est supprimé. Au plus 4 par ville : au-delà, l'API répond 429, pour empêcher de déduire les dates d'une autre personne en déplaçant son propre séjour.
 
 > Les anciennes collections `testimonials` et `activities` ne sont plus utilisées ni supprimées automatiquement.
 

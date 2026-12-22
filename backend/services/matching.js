@@ -105,6 +105,15 @@ const matchingKey = (trip, candidate) => (candidate.trip
   ? [trip._id, candidate.trip._id].map(String).sort().join(':')
   : `${trip._id}:local:${candidate.user._id}`);
 
+async function narrowRecipientStay(matching, { startDate, endDate }) {
+  const { recipientStart, recipientEnd } = await Matching.findOneAndUpdate(
+    { _id: matching._id },
+    { $max: { recipientStart: startDate }, $min: { recipientEnd: endDate } },
+    { returnDocument: 'after' }
+  ) || matching;
+  return { startDate: recipientStart, endDate: recipientEnd };
+}
+
 // Après modification d'un voyage : les demandes en attente devenues impossibles sont retirées, les autres suivent les dates.
 async function syncMatchings(trip) {
   const pending = await Matching.find({ status: 'pending', $or: [{ requesterTrip: trip._id }, { recipientTrip: trip._id }] })
@@ -112,15 +121,10 @@ async function syncMatchings(trip) {
   for (const matching of pending) {
     const { requesterTrip, recipientTrip, recipient } = matching;
     const cityKey = recipientTrip ? recipientTrip.destinationKey : recipient?.local?.cityKey;
-    let stay = requesterTrip && requesterTrip.destinationKey === cityKey && commonStay(requesterTrip, recipientTrip || requesterTrip);
-    if (stay && recipientTrip?._id.equals(trip._id)) {
-      // Le destinataire ne découvre pas d'autres jours du demandeur en allongeant son propre séjour.
-      stay = {
-        startDate: later(stay.startDate, toDay(matching.startDate)),
-        endDate: earlier(stay.endDate, toDay(matching.endDate)),
-      };
-    }
-    const possible = stay && stay.startDate <= stay.endDate && (recipientTrip || commonWeekdays(stay, recipient.local.weekdays).length);
+    // Le destinataire ne doit pas découvrir d'autres jours du demandeur en allongeant son propre séjour.
+    const recipientStay = recipientTrip && await narrowRecipientStay(matching, recipientTrip);
+    const stay = requesterTrip && requesterTrip.destinationKey === cityKey && commonStay(requesterTrip, recipientStay || requesterTrip);
+    const possible = stay && (recipientTrip || commonWeekdays(stay, recipient.local.weekdays).length);
     if (possible) {
       await Matching.updateOne({ _id: matching._id }, { startDate: fromDay(stay.startDate), endDate: fromDay(stay.endDate) });
     } else {

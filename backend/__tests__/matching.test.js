@@ -258,9 +258,11 @@ describe('Matching', () => {
       const received = async () => (await as(thomas)('get', '/matchings')).body.map(({ startDate, endDate }) => [startDate, endDate]);
       await move(1, 60);
       expect(await received()).toEqual([[inDays(12), inDays(14)]]);
+      await edit({ startDate: inDays(9), endDate: inDays(15) }); // Léa modifie à son tour
+      expect(await received()).toEqual([[inDays(12), inDays(15)]]);
       await move(1, 13);
       expect(await received()).toEqual([[inDays(12), inDays(13)]]);
-      await move(1, 11); // encore un jour commun avec Léa, mais hors des jours de la demande
+      await move(1, 11); // encore des jours communs avec Léa, mais hors des jours de la demande
       expect(await received()).toEqual([]);
     });
 

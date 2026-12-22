@@ -5,7 +5,7 @@ const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const EmailToken = require('../models/EmailToken');
 const Trip = require('../models/Trip');
-const TripWindow = require('../models/TripWindow');
+const TripQuota = require('../models/TripQuota');
 const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
 const FeatureFlag = require('../models/FeatureFlag');
@@ -35,7 +35,7 @@ async function seed() {
     await RefreshToken.deleteMany({});
     await EmailToken.deleteMany({});
     await Trip.deleteMany({});
-    await TripWindow.deleteMany({});
+    await TripQuota.deleteMany({});
     await ContactAttempt.deleteMany({});
     await Matching.deleteMany({});
     await FeatureFlag.deleteMany({});

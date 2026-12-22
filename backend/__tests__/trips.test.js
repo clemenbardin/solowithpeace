@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const app = require('../app');
 const Trip = require('../models/Trip');
+const TripQuota = require('../models/TripQuota');
 const User = require('../models/User');
 const { resolveCity } = require('../lib/cities');
 const { today, addDays, fromDay } = require('../lib/dates');
@@ -113,9 +114,22 @@ describe('/api/trips', () => {
     for (const day of [10, 11, 12, 13]) {expect(await attempt(day)).toBe(201);}
     expect(await attempt(14)).toBe(429);
     expect(await attempt(10)).toBe(201); // dates déjà essayées
+    // Un envoi identique et simultané ne sert pas de laissez-passer.
+    const parallel = await Promise.all(Array.from({ length: 8 }, () => api('post', '', { ...TRIP, startDate: inDays(20), endDate: inDays(20) })));
+    expect(parallel.every(({ status }) => status === 429)).toBe(true);
     const { id } = (await api('post', '', { ...TRIP, destination: 'Lyon' })).body;
     expect((await api('put', `/${id}`, { ...TRIP, endDate: inDays(30) })).body.code).toBe('TOO_MANY_CHANGES');
     expect((await api('get', `/${id}`)).body.destination).toBe('Lyon');
+  });
+
+  it('applique la limite à des envois simultanés, puis la lève après 7 jours', async () => {
+    const send = (day) => api('post', '', { ...TRIP, startDate: inDays(day), endDate: inDays(day) });
+    const results = await Promise.all(Array.from({ length: 10 }, (_, i) => send(10 + i)));
+    const accepted = results.filter(({ status }) => status === 201).length;
+    expect(accepted).toBeGreaterThan(0);
+    expect(accepted).toBeLessThanOrEqual(4);
+    await TripQuota.updateMany({}, { $set: { 'windows.$[].at': new Date(Date.now() - 8 * 24 * 3600 * 1000) } });
+    expect((await send(40)).status).toBe(201);
   });
 
   it('distingue les séjours en cours et terminés', async () => {

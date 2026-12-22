@@ -89,6 +89,8 @@ router.post('/', validate(schemas.createMatching), async (req, res) => {
       recipient: candidate.user._id,
       requesterTrip: trip._id,
       recipientTrip: candidate.trip?._id,
+      recipientStart: candidate.trip?.startDate,
+      recipientEnd: candidate.trip?.endDate,
       city: trip.destination,
       startDate: fromDay(candidate.stay.startDate),
       endDate: fromDay(candidate.stay.endDate),
