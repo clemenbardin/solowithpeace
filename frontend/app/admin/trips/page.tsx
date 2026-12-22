@@ -4,13 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 
-type AuthUser = {
-  role: string;
-  created_at?: string;
-  name?: string;
-  avatar_initials?: string;
-};
-
 type Trip = {
   _id: string;
   title: string;
@@ -33,15 +26,8 @@ type TripForm = {
   category: string;
 };
 
-type AuthContext = {
-  user: AuthUser | null;
-  loading: boolean;
-} | null;
-
 export default function AdminTripsPage() {
-  const auth = useAuth() as AuthContext;
-  const user = auth?.user;
-  const loading = auth?.loading;
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -56,17 +42,16 @@ export default function AdminTripsPage() {
   }, [loading, user, router]);
 
   useEffect(() => {
-    if (!loading && user) { fetchTrips(); }
+    if (loading || !user) return;
+    const fetchTrips = async () => {
+      try {
+        const res = await fetch('/api/trips');
+        const data = await res.json();
+        if (Array.isArray(data)) setTrips(data);
+      } catch { setError('Impossible de charger les voyages'); }
+    };
+    fetchTrips();
   }, [loading, user]);
-
-  const fetchTrips = async () => {
-    setError(null);
-    try {
-      const res = await fetch('/api/trips');
-      const data = await res.json();
-      if (Array.isArray(data)) setTrips(data);
-    } catch { setError('Impossible de charger les voyages'); }
-  };
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

@@ -93,9 +93,7 @@ function getSchedule(category: string): ScheduleItem[] {
 export default function TripDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const auth = useAuth() as { user?: any; loading?: boolean } | null;
-  const user = auth?.user;
-  const authLoading = auth?.loading;
+  const { user, loading: authLoading } = useAuth();
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [tripLoading, setTripLoading] = useState(true);
@@ -120,7 +118,6 @@ export default function TripDetailPage() {
 
   useEffect(() => {
     if (!selectedUserId) return;
-    setProfileLoading(true);
     fetch(`/api/users/${selectedUserId}`)
       .then(async (res) => {
         const data = await res.json();
@@ -131,6 +128,11 @@ export default function TripDetailPage() {
       .finally(() => setProfileLoading(false));
   }, [selectedUserId]);
 
+  const closeProfile = () => {
+    setSelectedUserId(null);
+    setSelectedUser(null);
+  };
+
   useEffect(() => {
     if (!selectedUserId) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -140,9 +142,10 @@ export default function TripDetailPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedUserId]);
 
-  const closeProfile = () => {
-    setSelectedUserId(null);
-    setSelectedUser(null);
+  const openProfile = (userId: string) => {
+    if (!userId) return;
+    setProfileLoading(true);
+    setSelectedUserId(userId);
   };
 
   const handleJoin = async () => {
@@ -291,7 +294,7 @@ export default function TripDetailPage() {
                 {trip.members?.length ? trip.members.map((member) => (
                   <button
                     key={member.user._id || member.user.id}
-                    onClick={() => setSelectedUserId(member.user._id || member.user.id || '')}
+                    onClick={() => openProfile(member.user._id || member.user.id || '')}
                     className="flex w-full items-center gap-3 rounded-2xl border border-zinc-200 bg-white/80 p-3 text-left transition hover:bg-white"
                   >
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-black text-white">

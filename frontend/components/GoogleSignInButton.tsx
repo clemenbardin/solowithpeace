@@ -48,8 +48,10 @@ export default function GoogleSignInButton({
   const [ready, setReady] = useState(false);
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
-  onCredentialRef.current = onCredential;
-  onErrorRef.current = onError;
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+    onErrorRef.current = onError;
+  }, [onCredential, onError]);
 
   useEffect(() => {
     if (!clientId || disabled) return;

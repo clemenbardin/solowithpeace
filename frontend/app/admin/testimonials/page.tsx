@@ -4,13 +4,6 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
 
-type AuthUser = {
-  role: string;
-  created_at?: string;
-  name?: string;
-  avatar_initials?: string;
-};
-
 type Testimonial = {
   _id: string;
   author_name: string;
@@ -30,15 +23,8 @@ type TestimonialForm = {
   subtitle: string;
 };
 
-type AuthContext = {
-  user: AuthUser | null;
-  loading: boolean;
-} | null;
-
 export default function AdminTestimonialsPage() {
-  const auth = useAuth() as AuthContext;
-  const user = auth?.user;
-  const loading = auth?.loading;
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   const [items, setItems] = useState<Testimonial[]>([]);
@@ -52,16 +38,17 @@ export default function AdminTestimonialsPage() {
     if (!loading && user && user.role !== 'Admin') { router.replace('/dashboard'); }
   }, [loading, user, router]);
 
-  useEffect(() => { if (!loading && user) fetchItems(); }, [loading, user]);
-
-  const fetchItems = async () => {
-    setError(null);
-    try {
-      const res = await fetch('/api/testimonials');
-      const data = await res.json();
-      if (Array.isArray(data)) setItems(data);
-    } catch { setError('Impossible de charger les témoignages'); }
-  };
+  useEffect(() => {
+    if (loading || !user) return;
+    const fetchItems = async () => {
+      try {
+        const res = await fetch('/api/testimonials');
+        const data = await res.json();
+        if (Array.isArray(data)) setItems(data);
+      } catch { setError('Impossible de charger les témoignages'); }
+    };
+    fetchItems();
+  }, [loading, user]);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

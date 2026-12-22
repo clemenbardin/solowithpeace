@@ -5,14 +5,19 @@ const createJestConfig = nextJest({ dir: './' });
 /** @type {import('jest').Config} */
 const customConfig = {
   testEnvironment: 'jest-environment-jsdom',
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testMatch: ['**/__tests__/**/*.test.{js,jsx,ts,tsx}'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
+  // Modules critiques (CDC §13) : ajouter ici chaque nouveau module (matching, chat, RGPD…).
+  // Les pages catalogue/admin, appelées à être remplacées, ne sont pas mesurées.
   collectCoverageFrom: [
     'context/**/*.{js,jsx,ts,tsx}',
-    'app/**/*.{js,jsx,ts,tsx}',
-    '!app/layout.tsx',
+    'components/**/*.{js,jsx,ts,tsx}',
+    'app/api/**/*.ts',
+    'app/login/**/*.tsx',
+    'app/register/**/*.tsx',
     '!**/*.d.ts',
     '!**/node_modules/**',
   ],

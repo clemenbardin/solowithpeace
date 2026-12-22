@@ -18,7 +18,6 @@ export default function LoginPage() {
     success: boolean;
     error?: string;
     statusCode?: number;
-    mfaRequired?: boolean;
   }) => {
     if (result.success) {
       router.push('/dashboard');
@@ -26,10 +25,6 @@ export default function LoginPage() {
     }
     if (result.statusCode === 503) {
       router.push('/maintenance');
-      return;
-    }
-    if (result.mfaRequired) {
-      setError('MFA requis — finalisez la vérification MFA pour ce compte.');
       return;
     }
     setError(result.error || 'Une erreur est survenue');

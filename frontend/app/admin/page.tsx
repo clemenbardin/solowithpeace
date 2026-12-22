@@ -5,22 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 
-type AuthUser = {
-  role: string;
-  created_at?: string;
-  name?: string;
-  avatar_initials?: string;
-};
-
-type AuthContext = {
-  user: AuthUser | null;
-  loading: boolean;
-} | null;
-
 export default function AdminPage() {
-  const auth = useAuth() as AuthContext;
-  const user = auth?.user;
-  const loading = auth?.loading;
+  const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {

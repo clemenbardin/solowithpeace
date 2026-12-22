@@ -12,9 +12,7 @@ type FeatureFlag = {
 };
 
 export default function FeatureFlagsPage() {
-  const auth = useAuth() as { user?: any; loading?: boolean } | null;
-  const user = auth?.user;
-  const loading = auth?.loading;
+  const { user, loading } = useAuth();
   const router = useRouter();
   const [flags, setFlags] = useState<FeatureFlag[]>([]);
   const [saving, setSaving] = useState(false);
@@ -61,7 +59,7 @@ export default function FeatureFlagsPage() {
       }
       const updated = await res.json();
       setFlags((current) => current.map((flag) => (flag.key === updated.key ? { ...flag, enabled: updated.enabled } : flag)));
-    } catch (err) {
+    } catch {
       setError('Erreur lors de la modification du flag');
     } finally {
       setSaving(false);

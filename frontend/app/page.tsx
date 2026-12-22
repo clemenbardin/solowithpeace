@@ -86,10 +86,7 @@ function formatDate(dateStr: string) {
 }
 
 export default function Home() {
-  const auth = useAuth() as { user?: any; logout?: () => Promise<void>; loading?: boolean } | null;
-  const user = auth?.user;
-  const logout = auth?.logout;
-  const loading = auth?.loading;
+  const { user, logout, loading } = useAuth();
   const router = useRouter();
 
   const [trips, setTrips] = useState<Trip[]>([]);

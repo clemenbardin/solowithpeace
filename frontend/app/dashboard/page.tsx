@@ -30,24 +30,8 @@ function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-type AuthUser = {
-  role: string;
-  created_at?: string;
-  name?: string;
-  avatar_initials?: string;
-};
-
-type AuthContext = {
-  user: AuthUser | null;
-  logout?: () => Promise<void>;
-  loading: boolean;
-} | null;
-
 export default function DashboardPage() {
-  const auth = useAuth() as AuthContext;
-  const user = auth?.user;
-  const logout = auth?.logout;
-  const loading = auth?.loading;
+  const { user, logout, loading } = useAuth();
   const router = useRouter();
   const [trips, setTrips] = useState<Trip[]>([]);
   const [featureFlags, setFeatureFlags] = useState<Record<string, boolean>>({});
@@ -79,7 +63,7 @@ export default function DashboardPage() {
   }, [user]);
 
   const handleLogout = async () => {
-    await logout?.();
+    await logout();
     router.push('/');
   };
 
@@ -99,8 +83,8 @@ export default function DashboardPage() {
 
   if (!user) return null;
 
-  const memberSince = user.created_at
-    ? new Date(user.created_at).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const memberSince = user.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
     : 'récemment';
 
   return (
