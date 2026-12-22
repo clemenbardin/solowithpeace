@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth, type AuthUser } from '../context/AuthContext';
 
 const linksFor = (role: string) => [
-  { href: '/dashboard', label: 'Tableau de bord' },
+  { href: '/dashboard', label: 'Accueil' },
   role === 'Admin' ? { href: '/admin', label: 'Administration' } : { href: '/voyages', label: role === 'Local' ? 'Mes disponibilités' : 'Mes voyages' },
   { href: '/onboarding/etape-1', label: 'Mon profil' },
 ];
