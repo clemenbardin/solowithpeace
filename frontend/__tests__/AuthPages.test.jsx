@@ -7,7 +7,10 @@ const mockPush = jest.fn();
 const mockAuth = { login: jest.fn(), register: jest.fn(), loginWithGoogle: jest.fn() };
 
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: mockPush }) }));
-jest.mock('../context/AuthContext', () => ({ useAuth: () => mockAuth }));
+jest.mock('../context/AuthContext', () => ({
+  ...jest.requireActual('../context/AuthContext'),
+  useAuth: () => mockAuth,
+}));
 jest.mock('../components/GoogleSignInButton', () => function GoogleStub({ onCredential }) {
   return <button type="button" onClick={() => onCredential('google-id-token')}>Google</button>;
 });
@@ -57,11 +60,12 @@ describe('LoginPage', () => {
 });
 
 describe('RegisterPage', () => {
-  const fillAndSubmit = async (password, confirm) => {
+  const fillAndSubmit = async (password, confirm, { consent = true } = {}) => {
     await userEvent.type(field('name'), 'Léa');
     await userEvent.type(field('email'), 'lea@test.com');
     await userEvent.type(field('password'), password);
     await userEvent.type(field('confirm'), confirm);
+    if (consent) await userEvent.click(field('consent'));
     await submit();
   };
 
@@ -72,12 +76,22 @@ describe('RegisterPage', () => {
     expect(mockAuth.register).not.toHaveBeenCalled();
   });
 
-  it('crée le compte puis redirige', async () => {
-    mockAuth.register.mockResolvedValue({ success: true });
+  it('exige le consentement, y compris avec Google', async () => {
+    render(<RegisterPage />);
+    expect(field('consent')).not.toBeChecked();
+    await userEvent.click(screen.getByText('Google'));
+    expect(mockAuth.loginWithGoogle).not.toHaveBeenCalled();
+    await fillAndSubmit('secret123', 'secret123', { consent: false });
+    expect(await screen.findByText(/Acceptez la politique de confidentialité/)).toBeInTheDocument();
+    expect(mockAuth.register).not.toHaveBeenCalled();
+  });
+
+  it('crée le compte puis ouvre l’onboarding', async () => {
+    mockAuth.register.mockResolvedValue({ success: true, user: { role: 'Voyageur', onboardingCompleted: false } });
     render(<RegisterPage />);
     await fillAndSubmit('secret123', 'secret123');
-    expect(mockAuth.register).toHaveBeenCalledWith('lea@test.com', 'secret123', 'Léa');
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/dashboard'));
+    expect(mockAuth.register).toHaveBeenCalledWith({ email: 'lea@test.com', password: 'secret123', name: 'Léa', consent: true });
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/onboarding/etape-1'));
   });
 
   it('affiche l’erreur d’inscription', async () => {
@@ -93,7 +107,9 @@ describe('RegisterPage', () => {
   ])('gère la réponse Google %j', async (result, target) => {
     mockAuth.loginWithGoogle.mockResolvedValue(result);
     render(<RegisterPage />);
+    await userEvent.click(field('consent'));
     await userEvent.click(screen.getByText('Google'));
+    expect(mockAuth.loginWithGoogle).toHaveBeenCalledWith('google-id-token', true);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(target));
   });
 });

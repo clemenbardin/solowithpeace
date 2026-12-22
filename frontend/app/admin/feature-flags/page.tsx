@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
+import { apiFetch } from '../../../lib/api';
 
 type FeatureFlag = {
   key: string;
@@ -45,13 +46,8 @@ export default function FeatureFlagsPage() {
     setSaving(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/flags/${key}`, {
+      const res = await apiFetch(`/api/flags/${key}`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({ enabled }),
       });
       if (!res.ok) {

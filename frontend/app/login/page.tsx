@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { homePathFor, useAuth, type AuthResult } from '../../context/AuthContext';
 import GoogleSignInButton from '../../components/GoogleSignInButton';
 
 export default function LoginPage() {
@@ -14,13 +14,9 @@ export default function LoginPage() {
   const { login, loginWithGoogle } = useAuth();
   const router = useRouter();
 
-  const handleAuthResult = useCallback((result: {
-    success: boolean;
-    error?: string;
-    statusCode?: number;
-  }) => {
+  const handleAuthResult = useCallback((result: AuthResult) => {
     if (result.success) {
-      router.push('/dashboard');
+      router.push(homePathFor(result.user));
       return;
     }
     if (result.statusCode === 503) {
@@ -125,6 +121,10 @@ export default function LoginPage() {
                     autoComplete="current-password"
                   />
                 </div>
+
+                <Link href="/mot-de-passe-oublie" className="self-end text-sm font-semibold underline underline-offset-2">
+                  Mot de passe oublié ?
+                </Link>
 
                 <button
                   type="submit"

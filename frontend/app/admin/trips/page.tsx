@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
+import { apiFetch } from '../../../lib/api';
 
 type Trip = {
   _id: string;
@@ -57,12 +58,10 @@ export default function AdminTripsPage() {
     e.preventDefault();
     setSaving(true); setError(null);
     try {
-      const token = localStorage.getItem('token');
       const method = editing ? 'PUT' : 'POST';
       const url = editing ? `/api/trips/${editing._id}` : '/api/trips';
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error('Échec');
@@ -85,8 +84,7 @@ export default function AdminTripsPage() {
     if (!confirm('Supprimer ce voyage ?')) return;
     setSaving(true); setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/trips/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const res = await apiFetch(`/api/trips/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec');
       setTrips((cur) => cur.filter((t) => t._id !== id));
     } catch { setError('Erreur lors de la suppression'); } finally { setSaving(false); }

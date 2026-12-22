@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
+import { apiFetch } from '../../../lib/api';
 
 type Testimonial = {
   _id: string;
@@ -54,12 +55,10 @@ export default function AdminTestimonialsPage() {
     e.preventDefault();
     setSaving(true); setError(null);
     try {
-      const token = localStorage.getItem('token');
       const method = editing ? 'PUT' : 'POST';
       const url = editing ? `/api/testimonials/${editing._id}` : '/api/testimonials';
-      const res = await fetch(url, {
+      const res = await apiFetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error('Échec');
@@ -80,8 +79,7 @@ export default function AdminTestimonialsPage() {
     if (!confirm('Supprimer ce témoignage ?')) return;
     setSaving(true); setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/testimonials/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const res = await apiFetch(`/api/testimonials/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Échec');
       setItems((cur) => cur.filter((t) => t._id !== id));
     } catch { setError('Erreur lors de la suppression'); } finally { setSaving(false); }

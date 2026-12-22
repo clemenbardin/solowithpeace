@@ -3,14 +3,18 @@
 import { useCallback, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import { homePathFor, useAuth } from '../../context/AuthContext';
+import { ConsentCheckbox } from '../../components/AuthShell';
 import GoogleSignInButton from '../../components/GoogleSignInButton';
+
+const CONSENT_ERROR = 'Acceptez la politique de confidentialité pour créer un compte.';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { register, loginWithGoogle } = useAuth();
@@ -24,29 +28,37 @@ export default function RegisterPage() {
       setError('Les mots de passe ne correspondent pas');
       return;
     }
-    if (password.length < 6) {
-      setError('Le mot de passe doit faire au moins 6 caractères');
+    if (password.length < 8) {
+      setError('Le mot de passe doit faire au moins 8 caractères');
+      return;
+    }
+    if (!consent) {
+      setError(CONSENT_ERROR);
       return;
     }
 
     setLoading(true);
-    const result = await register(email, password, name);
+    const result = await register({ email, password, name, consent });
     setLoading(false);
 
     if (result.success) {
-      router.push('/dashboard');
+      router.push(homePathFor(result.user));
     } else {
       setError(result.error || 'Une erreur est survenue');
     }
   };
 
   const handleGoogleCredential = useCallback(async (idToken: string) => {
+    if (!consent) {
+      setError(CONSENT_ERROR);
+      return;
+    }
     setError('');
     setLoading(true);
-    const result = await loginWithGoogle(idToken);
+    const result = await loginWithGoogle(idToken, consent);
     setLoading(false);
     if (result.success) {
-      router.push('/dashboard');
+      router.push(homePathFor(result.user));
       return;
     }
     if (result.statusCode === 503) {
@@ -54,7 +66,7 @@ export default function RegisterPage() {
       return;
     }
     setError(result.error || 'Une erreur est survenue');
-  }, [loginWithGoogle, router]);
+  }, [loginWithGoogle, router, consent]);
 
   return (
     <div className="min-h-screen bg-[#F6F1E6] text-zinc-900 font-sans flex flex-col">
@@ -142,7 +154,7 @@ export default function RegisterPage() {
                   <input
                     id="password"
                     type="password"
-                    placeholder="Min. 6 caractères"
+                    placeholder="Min. 8 caractères"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-xl border border-zinc-200 bg-[#F6F1E6]/60 px-4 py-3 text-sm placeholder-zinc-400 outline-none transition focus:border-zinc-400 focus:ring-2 focus:ring-zinc-200"
@@ -166,6 +178,8 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                   />
                 </div>
+
+                <ConsentCheckbox checked={consent} onChange={setConsent} />
 
                 <button
                   type="submit"

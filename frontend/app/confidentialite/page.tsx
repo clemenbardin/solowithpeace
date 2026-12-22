@@ -1,0 +1,26 @@
+import type { Metadata } from 'next';
+import { AuthShell } from '../../components/AuthShell';
+
+export const metadata: Metadata = { title: 'Politique de confidentialité — SoloWithPeace' };
+
+const SECTIONS = [
+  ['Données collectées', 'Votre nom, votre adresse email, votre rôle, vos centres d’intérêt, vos préférences de rencontre et la bio que vous écrivez. Votre mot de passe est conservé uniquement sous forme hachée.'],
+  ['Utilisation', 'Ces données servent à gérer votre compte et à vous proposer des profils compatibles.'],
+  ['Ce que voient les autres', 'Votre nom, votre rôle, vos centres d’intérêt et votre bio sont publics. Votre email et vos préférences de rencontre ne le sont pas.'],
+  ['Cookies', 'Un seul cookie, indispensable, garde votre session ouverte pendant 7 jours. Si vous utilisez la connexion Google, Google peut déposer ses propres cookies.'],
+];
+
+export default function PrivacyPage() {
+  return (
+    <AuthShell title="Politique de confidentialité" subtitle="Version provisoire, à faire valider juridiquement avant l’ouverture au public.">
+      <div className="flex flex-col gap-5">
+        {SECTIONS.map(([title, body]) => (
+          <section key={title}>
+            <h2 className="font-semibold">{title}</h2>
+            <p className="mt-1 text-sm leading-6 text-zinc-700">{body}</p>
+          </section>
+        ))}
+      </div>
+    </AuthShell>
+  );
+}

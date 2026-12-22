@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '../../../context/AuthContext';
+import { apiFetch } from '../../../lib/api';
 
 type PublicUser = {
   _id: string;
@@ -109,7 +110,7 @@ export default function TripDetailPage() {
     fetch(`/api/trips/${params.id}`)
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Voyage introuvable');
+        if (!res.ok) throw new Error(data.message || data.error || 'Voyage introuvable');
         setTrip(data);
       })
       .catch((err) => setError(err.message))
@@ -121,7 +122,7 @@ export default function TripDetailPage() {
     fetch(`/api/users/${selectedUserId}`)
       .then(async (res) => {
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Profil introuvable');
+        if (!res.ok) throw new Error(data.message || data.error || 'Profil introuvable');
         setSelectedUser(data);
       })
       .catch(() => setSelectedUser(null))
@@ -157,16 +158,14 @@ export default function TripDetailPage() {
 
     setJoining(true);
     setJoinStatus('');
-    const token = localStorage.getItem('token');
-    const res = await fetch(`/api/trips/${trip._id || trip.id}/join`, {
+    const res = await apiFetch(`/api/trips/${trip._id || trip.id}/join`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json();
     setJoining(false);
 
     if (!res.ok) {
-      setJoinStatus(data.error || 'Impossible de rejoindre ce voyage');
+      setJoinStatus(data.message || data.error || 'Impossible de rejoindre ce voyage');
       return;
     }
 
@@ -197,7 +196,7 @@ export default function TripDetailPage() {
   }
 
   const schedule = getSchedule(trip.category);
-  const isMember = Boolean(user && trip.members?.some((member) => (member.user._id || member.user.id) === (user._id || user.id)));
+  const isMember = Boolean(user && trip.members?.some((member) => (member.user._id || member.user.id) === user.id));
   const accommodationType = trip.accommodation?.type === 'personnel' ? 'Logement personnel' : 'Logement commun';
 
   return (

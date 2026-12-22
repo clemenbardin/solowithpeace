@@ -14,6 +14,11 @@ const customConfig = {
   // Les pages catalogue/admin, appelées à être remplacées, ne sont pas mesurées.
   collectCoverageFrom: [
     'context/**/*.{js,jsx,ts,tsx}',
+    'lib/**/*.ts',
+    'app/onboarding/**/*.tsx',
+    'app/mot-de-passe-oublie/**/*.tsx',
+    'app/reinitialisation/**/*.tsx',
+    'app/verification-email/**/*.tsx',
     'components/**/*.{js,jsx,ts,tsx}',
     'app/api/**/*.ts',
     'app/login/**/*.tsx',

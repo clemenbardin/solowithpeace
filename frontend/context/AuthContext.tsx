@@ -1,123 +1,108 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { apiFetch, refreshSession, setAccessToken, type Session } from '../lib/api';
+
+export type Preferences = {
+  timeSlots: string[];
+  activityTypes: string[];
+  groupSize: string | null;
+};
 
 export type AuthUser = {
-  id?: string;
-  _id?: string;
+  id: string;
   email: string;
   name: string;
   role: string;
   avatar_initials?: string;
+  bio: string;
+  interests: string[];
+  preferences: Preferences;
+  emailVerified: boolean;
+  hasConsented: boolean;
+  onboardingCompleted: boolean;
   createdAt?: string;
 };
 
 export type AuthResult = {
   success: boolean;
+  user?: AuthUser;
   error?: string;
   statusCode?: number;
+};
+
+export type ProfileUpdate = Partial<Pick<AuthUser, 'name' | 'role' | 'bio' | 'interests' | 'preferences'>> & {
+  consent?: true;
+  completeOnboarding?: true;
 };
 
 type AuthContextValue = {
   user: AuthUser | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
-  loginWithGoogle: (idToken: string) => Promise<AuthResult>;
-  register: (email: string, password: string, name: string) => Promise<AuthResult>;
+  loginWithGoogle: (idToken: string, consent?: boolean) => Promise<AuthResult>;
+  register: (data: { email: string; password: string; name: string; consent: boolean }) => Promise<AuthResult>;
+  updateProfile: (changes: ProfileUpdate) => Promise<AuthResult>;
   logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+export const homePathFor = (user?: AuthUser | null) =>
+  !user || user.onboardingCompleted || user.role === 'Admin' ? '/dashboard' : '/onboarding/etape-1';
+
+async function send<T>(path: string, method: string, body: unknown): Promise<{ data?: T; failure?: AuthResult }> {
+  try {
+    const res = await apiFetch(path, { method, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (res.ok) return { data };
+    return { failure: { success: false, error: data.message || data.error, statusCode: res.status } };
+  } catch {
+    return { failure: { success: false, error: 'Connexion au serveur impossible. Réessayez.' } };
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const restoreSession = async () => {
-      const token = localStorage.getItem('token');
-      try {
-        if (token) {
-          const res = await fetch('/api/auth/me', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (res.ok) {
-            setUser(await res.json());
-          } else {
-            localStorage.removeItem('token');
-          }
-        }
-      } catch {
-        localStorage.removeItem('token');
-      } finally {
-        setLoading(false);
-      }
-    };
-    restoreSession();
+    localStorage.removeItem('token'); // ancien stockage du JWT
+    refreshSession().then((session) => {
+      if (session) setUser(session.user);
+      setLoading(false);
+    });
   }, []);
 
-  const login = async (email: string, password: string): Promise<AuthResult> => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      localStorage.setItem('token', data.token);
-      setUser(data.user);
-      return { success: true };
-    }
-    return { success: false, error: data.error, statusCode: res.status };
-  };
+  const openSession = useCallback(async (path: string, body: unknown): Promise<AuthResult> => {
+    setAccessToken(null);
+    const { data, failure } = await send<Session>(path, 'POST', body);
+    if (!data) return failure!;
+    setAccessToken(data.token);
+    setUser(data.user);
+    return { success: true, user: data.user };
+  }, []);
 
-  const loginWithGoogle = async (idToken: string): Promise<AuthResult> => {
-    const res = await fetch('/api/auth/google', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ idToken }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      localStorage.setItem('token', data.token);
-      setUser(data.user);
-      return { success: true };
-    }
-    return { success: false, error: data.error, statusCode: res.status };
-  };
+  const value = useMemo<AuthContextValue>(() => ({
+    user,
+    loading,
+    login: (email, password) => openSession('/api/auth/login', { email, password }),
+    loginWithGoogle: (idToken, consent) => openSession('/api/auth/google', { idToken, consent }),
+    register: (data) => openSession('/api/auth/register', data),
+    updateProfile: async (changes) => {
+      const { data, failure } = await send<AuthUser>('/api/users/me', 'PATCH', changes);
+      if (!data) return failure!;
+      setUser(data);
+      return { success: true, user: data };
+    },
+    logout: async () => {
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      setAccessToken(null);
+      setUser(null);
+    },
+  }), [user, loading, openSession]);
 
-  const register = async (email: string, password: string, name: string): Promise<AuthResult> => {
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, name }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      localStorage.setItem('token', data.token);
-      setUser(data.user);
-      return { success: true };
-    }
-    return { success: false, error: data.error };
-  };
-
-  const logout = async () => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      await fetch('/api/auth/logout', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
-    localStorage.removeItem('token');
-    setUser(null);
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, register, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

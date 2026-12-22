@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '../../context/AuthContext';
+import EmailVerificationBanner from '../../components/EmailVerificationBanner';
+import { homePathFor, useAuth } from '../../context/AuthContext';
 
 type Trip = {
   id: number;
@@ -38,9 +39,9 @@ export default function DashboardPage() {
   const [tripsLoading, setTripsLoading] = useState(true);
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace('/login');
-    }
+    if (loading) return;
+    if (!user) router.replace('/login');
+    else if (homePathFor(user) !== '/dashboard') router.replace(homePathFor(user));
   }, [user, loading, router]);
 
   useEffect(() => {
@@ -62,11 +63,6 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  const handleLogout = async () => {
-    await logout();
-    router.push('/');
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F6F1E6] flex items-center justify-center">
@@ -81,7 +77,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!user) return null;
+  if (!user || homePathFor(user) !== '/dashboard') return null;
 
   const memberSince = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
@@ -118,8 +114,14 @@ export default function DashboardPage() {
               <span className="text-sm font-semibold">{user.name}</span>
               <span className="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-xs font-semibold">{user.role}</span>
             </div>
+            <Link
+              href="/onboarding/etape-1"
+              className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors"
+            >
+              Mon profil
+            </Link>
             <button
-              onClick={handleLogout}
+              onClick={logout}
               className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors"
             >
               Déconnexion
@@ -129,6 +131,7 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-8 flex flex-col gap-8">
+        {!user.emailVerified && <EmailVerificationBanner email={user.email} />}
         {featureFlags.show_exclusive_trips && (
           <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm">
             <div className="text-emerald-900">

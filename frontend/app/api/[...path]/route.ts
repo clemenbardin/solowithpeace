@@ -2,15 +2,27 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
+// En-tête posé par l'hébergeur avec l'IP du visiteur (« cf-connecting-ip » sur Render).
+// Par défaut on lit la dernière entrée de X-Forwarded-For, ajoutée par le proxy le plus proche.
+function clientIp(request: NextRequest) {
+  const header = process.env.CLIENT_IP_HEADER || 'x-forwarded-for';
+  return request.headers.get(header)?.split(',').at(-1)?.trim();
+}
+
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
-  const { searchParams } = new URL(request.url);
-  const query = searchParams.toString();
-  const url = `${BACKEND_URL}/api/${path.join('/')}${query ? `?${query}` : ''}`;
+  const url = `${BACKEND_URL}/api/${path.map(encodeURIComponent).join('/')}${new URL(request.url).search}`;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   const auth = request.headers.get('authorization');
   if (auth) headers['Authorization'] = auth;
+  const cookie = request.headers.get('cookie');
+  if (cookie) headers['Cookie'] = cookie;
+  const ip = clientIp(request);
+  if (ip && process.env.PROXY_SECRET) {
+    headers['X-Client-IP'] = ip;
+    headers['X-Proxy-Secret'] = process.env.PROXY_SECRET;
+  }
 
   const init: RequestInit = { method: request.method, headers };
   if (!['GET', 'HEAD'].includes(request.method)) {
@@ -18,11 +30,10 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   }
 
   const upstream = await fetch(url, init);
-  const body = await upstream.text();
-  return new NextResponse(body, {
-    status: upstream.status,
-    headers: { 'Content-Type': upstream.headers.get('content-type') || 'application/json' },
-  });
+  const responseHeaders = new Headers({ 'Content-Type': upstream.headers.get('content-type') || 'application/json' });
+  upstream.headers.getSetCookie().forEach((value) => responseHeaders.append('Set-Cookie', value));
+  const hasBody = upstream.status !== 204 && upstream.status !== 304;
+  return new NextResponse(hasBody ? await upstream.text() : null, { status: upstream.status, headers: responseHeaders });
 }
 
 export const GET = proxy;
