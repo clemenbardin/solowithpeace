@@ -35,7 +35,7 @@ export default [
     ignores: ['node_modules/**', 'coverage/**', 'eslint.config.mjs'],
   },
   {
-    files: ['**/__tests__/**/*.js', '**/*.test.js'],
+    files: ['**/__tests__/**/*.js', '**/*.test.js', 'jest.setup.js'],
     languageOptions: {
       globals: {
         describe: 'readonly',

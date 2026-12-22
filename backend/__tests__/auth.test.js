@@ -205,6 +205,18 @@ describe('Auth Routes', () => {
     });
   });
 
+  it('refuse de démarrer sans JWT_SECRET', () => {
+    const secret = process.env.JWT_SECRET;
+    delete process.env.JWT_SECRET;
+    try {
+      jest.isolateModules(() => {
+        expect(() => require('../routes/auth')).toThrow(/JWT_SECRET est requis/);
+      });
+    } finally {
+      process.env.JWT_SECRET = secret;
+    }
+  });
+
   describe('POST /api/auth/logout', () => {
     it('répond avec succès', async () => {
       const res = await request(app).post('/api/auth/logout');

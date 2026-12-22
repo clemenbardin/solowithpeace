@@ -2,6 +2,7 @@
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/__tests__/**/*.test.js'],
+  setupFiles: ['./jest.env.js'],
   setupFilesAfterEnv: ['./jest.setup.js'],
   collectCoverageFrom: [
     '**/*.js',
@@ -9,6 +10,7 @@ module.exports = {
     '!**/coverage/**',
     '!jest.config.js',
     '!index.js',
+    '!db/**', // connexion et scripts d'outillage (seed, migration)
   ],
   coverageDirectory: 'coverage',
   coverageThreshold: {

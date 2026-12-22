@@ -12,8 +12,6 @@ const userSchema = new mongoose.Schema({
   country:         { type: String },
   languages:       [{ type: String }],
   interests:       [{ type: String }],
-  mfa_enabled:     { type: Boolean, default: false },
-  mfa_secret:      { type: String, default: null },
 }, { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } });
 
 module.exports = mongoose.model('User', userSchema);

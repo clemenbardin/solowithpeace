@@ -1,3 +1,4 @@
+const os = require('os');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const bcrypt = require('bcryptjs');
@@ -100,7 +101,7 @@ async function seedTestData() {
       author_initials: 'AF',
       author_color: 'emerald',
       quote_title: 'Une expérience fantastique',
-      quote_body: "Je me suis senti totalement accompagné du début à la fin.",
+      quote_body: 'Je me suis senti totalement accompagné du début à la fin.',
       subtitle: 'Alex • Japon culturel',
     },
     {
@@ -137,7 +138,8 @@ beforeAll(async () => {
   mongoServer = await MongoMemoryServer.create();
   process.env.MONGO_URI = mongoServer.getUri();
   process.env.NODE_ENV = 'test';
-  await mongoose.connect(process.env.MONGO_URI);
+  // Le pilote MongoDB charge « os » via import() dynamique, indisponible dans le bac à sable Jest.
+  await mongoose.connect(process.env.MONGO_URI, { runtimeAdapters: { os } });
   await seedTestData();
 });
 

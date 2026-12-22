@@ -16,7 +16,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const activity = await Activity.findById(req.params.id);
-    if (!activity) return res.status(404).json({ error: 'Activité non trouvée' });
+    if (!activity) {return res.status(404).json({ error: 'Activité non trouvée' });}
     res.json(activity);
   } catch (err) {
     console.error('[activities GET /:id]', err);

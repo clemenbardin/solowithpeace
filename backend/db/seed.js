@@ -31,6 +31,10 @@ const FEATURE_FLAGS = [
 ];
 
 async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed interdit en production : il crée des comptes de démonstration aux mots de passe connus');
+  }
+
   const reset = process.argv.includes('--reset');
   const uri = process.env.MONGO_URI;
   await mongoose.connect(uri);
