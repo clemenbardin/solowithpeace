@@ -20,7 +20,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   app/login/            → Authentification                         │
 │   app/register/         → Inscription                              │
 │   app/dashboard/        → Espace utilisateur                       │
-│   context/AuthContext   → State global JWT (localStorage)          │
+│   context/AuthContext   → Session (token en mémoire)               │
 │   app/api/[...path]/    → Proxy runtime /api/* → BACKEND_URL       │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ HTTP proxy /api/*  (solo-network)
@@ -30,7 +30,7 @@ SoloWithPeace est une application web de mise en relation de voyageurs solos, su
 │   GET  /api/health              → Health check                     │
 │   GET  /metrics                 → Métriques Prometheus             │
 │   POST /api/auth/register|login → Authentification JWT             │
-│   GET  /api/auth/me             → Profil (Bearer token)            │
+│   GET  /api/users/me            → Profil (Bearer token)            │
 │   GET  /api/trips               → Voyages (filtre, limit)          │
 │   POST /api/trips/:id/join      → Inscription voyage (auth)        │
 │   GET  /api/activities          → Activités                        │
@@ -111,26 +111,25 @@ En production (`docker-compose.prod.yml`), seuls les ports 3000 et 5000 sont exp
 ## Flux d'authentification
 
 ```
-1. Client → POST /api/auth/login { email, password }
-           ← 200 { token: "eyJ...", user: {...} }
+1. POST /api/auth/login { email, password }
+   ← 200 { token, user } + cookie HttpOnly swp_refresh
 
-2. Client stocke le token dans localStorage
+2. Le navigateur garde le token d'accès (15 min) en mémoire, jamais dans localStorage
 
-3. Client → GET /api/auth/me
-            Authorization: Bearer eyJ...
-           ← 200 { id, name, email, role }
+3. Token expiré ou page rechargée → POST /api/auth/refresh (cookie)
+   ← 200 { token, user } + nouveau cookie ; l'ancien ne sert plus
 
-4. Client → POST /api/trips/:id/join
-            Authorization: Bearer eyJ...
-           ← 200 { message: "Inscription confirmée", trip_id }
-
-5. Token expiré après 7 jours → 401 Unauthorized → redirection login
+4. POST /api/auth/logout → session supprimée en base
 ```
 
 **Sécurité :**
-- Mots de passe hashés avec bcryptjs (rounds : 10)
-- JWT signé avec `JWT_SECRET` (variable d'environnement obligatoire)
-- Pas de token stocké côté serveur (stateless)
+- Mots de passe hashés avec bcryptjs (12 rounds)
+- Token d'accès : JWT HS256 signé avec `JWT_SECRET`
+- Token de session : 256 bits aléatoires, 7 jours, haché en base (`refreshtokens`). Un ancien token rejoué après 10 s ferme la session
+- Changement de mot de passe : toutes les sessions sont fermées
+- Google n'est lié à un compte existant que pour Gmail et Workspace ; si l'email n'était pas confirmé, le mot de passe est retiré
+- Entrées validées par Zod (auth et profil), en-têtes Helmet, CSP côté frontend
+- Limites par IP : 100 requêtes/min, 10/min sur les routes qui reçoivent un identifiant ou un secret
 
 ---
 

@@ -19,6 +19,14 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true      # Render génère un secret aléatoire sécurisé
+      - key: PROXY_SECRET
+        generateValue: true      # Partagé avec le frontend (IP réelle des visiteurs)
+      - key: APP_URL
+        sync: false              # URL publique du frontend, utilisée dans les emails
+      - key: SMTP_URL
+        sync: false              # smtps://user:pass@hote:465
+      - key: MAIL_FROM
+        sync: false              # SoloWithPeace <no-reply@domaine>
       - key: MONGO_URI
         sync: false              # À renseigner manuellement dans le dashboard Render
                                  # Format : mongodb+srv://<user>:<pass>@cluster.mongodb.net/<db>
@@ -39,6 +47,13 @@ services:
         value: 3000
       - key: HOSTNAME
         value: 0.0.0.0
+      - key: PROXY_SECRET
+        fromService:
+          type: web
+          name: swp-backend-prod
+          envVarKey: PROXY_SECRET
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: NEXT_PUBLIC_API_URL
         sync: false              # À renseigner après le déploiement du backend
                                  # Valeur : https://swp-backend.onrender.com

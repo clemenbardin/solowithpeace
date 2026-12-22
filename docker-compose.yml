@@ -29,6 +29,10 @@ services:
       - MONGO_URI=mongodb://mongo:27017/solowithpeace
       - MONGO_DB_NAME=solowithpeace
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - SMTP_URL=${SMTP_URL:-}
+      - MAIL_FROM=${MAIL_FROM:-}
+      - PROXY_SECRET=${PROXY_SECRET:-dev_proxy_secret}
     command: sh -c "npm install --include=dev && npm run migrate && npm run seed && npm run dev"
     volumes:
       - ./backend:/app
@@ -61,6 +65,7 @@ services:
     environment:
       - NODE_ENV=development
       - BACKEND_URL=http://backend:5000
+      - PROXY_SECRET=${PROXY_SECRET:-dev_proxy_secret}
       - NEXT_PUBLIC_GOOGLE_CLIENT_ID=${NEXT_PUBLIC_GOOGLE_CLIENT_ID}
       - WATCHPACK_POLLING=true
       - CHOKIDAR_USEPOLLING=true

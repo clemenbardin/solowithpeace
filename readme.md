@@ -207,9 +207,17 @@ JWT_SECRET=changer_ce_secret_en_production_64_caracteres_minimum
 NODE_ENV=development
 PORT=5000
 
+# Lien des emails (confirmation, mot de passe oublié)
+APP_URL=http://localhost:3000
+# Vide en développement : les emails s'affichent dans les logs du backend.
+SMTP_URL=
+MAIL_FROM=SoloWithPeace <no-reply@localhost>
+
+# Même valeur côté backend et frontend : limite les requêtes par visiteur et non pour tout le site.
+PROXY_SECRET=dev_proxy_secret
 ```
 
-Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige `/api/*` vers le backend : aucune variable côté frontend n'est nécessaire en développement.
+Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige `/api/*` vers le backend : aucune variable côté frontend n'est nécessaire en développement. Sans `SMTP_URL`, les emails s'affichent dans les logs du backend.
 
 ---
 
@@ -219,10 +227,25 @@ Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige
 
 | Méthode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
-| `POST` | `/api/auth/register` | Non | Créer un compte (email, password, name) |
-| `POST` | `/api/auth/login` | Non | Se connecter → retourne JWT (7 jours) |
-| `POST` | `/api/auth/logout` | Non | Déconnexion (stateless côté serveur) |
-| `GET` | `/api/auth/me` | Bearer JWT | Profil de l'utilisateur courant |
+| `POST` | `/api/auth/register` | Non | Créer un compte (email, password, name, consent) |
+| `POST` | `/api/auth/login` | Non | Se connecter → token de 15 min + cookie de session de 7 jours |
+| `POST` | `/api/auth/google` | Non | Se connecter ou s'inscrire avec Google (idToken, consent) |
+| `POST` | `/api/auth/refresh` | Cookie | Renouveler le token |
+| `POST` | `/api/auth/logout` | Cookie | Fermer la session |
+| `POST` | `/api/auth/forgot-password` | Non | Recevoir un lien de réinitialisation |
+| `POST` | `/api/auth/reset-password` | Lien email | Choisir un nouveau mot de passe |
+| `POST` | `/api/auth/verify-email` | Lien email | Confirmer son adresse |
+| `POST` | `/api/auth/resend-verification` | Bearer JWT | Renvoyer le lien de confirmation |
+
+### Profil
+
+| Méthode | Endpoint | Auth | Description |
+|---------|----------|------|-------------|
+| `GET` | `/api/users/me` | Bearer JWT | Profil courant |
+| `PATCH` | `/api/users/me` | Bearer JWT | Modifier rôle, intérêts, préférences, bio ; terminer l'onboarding |
+| `GET` | `/api/users/:id` | Non | Profil public |
+
+Erreurs : `{ code, message, details }`. Les anciennes routes (voyages, activités, témoignages, flags) renvoient encore `{ error }`.
 
 ### Voyages (Trips)
 
@@ -276,8 +299,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 75/75 | **87%** |
-| Frontend | 24/24 | **90%** (modules critiques) |
+| Backend | 119/119 | **93%** |
+| Frontend | 58/58 | **97%** (modules critiques) |
 
 ### Architecture des tests
 
@@ -286,7 +309,9 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 | Fichier | Scénarios couverts |
 |---------|-------------------|
 | `health.test.js` | `/api/health` retourne OK, 404 sur route inconnue |
-| `auth.test.js` | Register (succès, email dupliqué, champs manquants), login (succès, mauvais mdp), `/me` (token valide/invalide) |
+| `auth.test.js` | Inscription, connexion, sessions et rejeu, mot de passe oublié, confirmation email, Google |
+| `users.test.js` | Profil public, profil courant, onboarding |
+| `security.test.js` | Limitation des requêtes, en-têtes, envoi des emails |
 | `trips.test.js` | Listing, filtre par catégorie, détail, join (succès, plus de places, non authentifié) |
 | `activities.test.js` | Listing, tri par participants, détail, 404 |
 | `testimonials.test.js` | Listing, structure des champs |

@@ -20,14 +20,25 @@ Comptes utilisateurs de la plateforme.
 |-------|------|-------------|-------------|
 | `_id` | ObjectId | auto | Identifiant unique MongoDB |
 | `email` | String | unique, lowercase, trim, required | Adresse email (identifiant de connexion) |
-| `password` | String | required | Hash bcrypt (10 rounds) |
+| `password` | String | absent pour un compte Google | Hash bcrypt (12 rounds) |
+| `googleId` | String | unique, sparse | Identifiant Google |
+| `emailVerifiedAt` | Date | — | Date de confirmation de l'email |
 | `name` | String | required, trim | Nom affiché |
-| `role` | String | default: `'Voyageur'` | Rôle de l'utilisateur |
+| `role` | String | `Voyageur` / `Local` / `Admin` | Rôle de l'utilisateur |
+| `bio` | String | 500 max | Présentation publique |
+| `interests` | [String] | liste de `constants/profile.js` | Centres d'intérêt |
+| `preferences` | Object | `timeSlots`, `activityTypes`, `groupSize` | Préférences de rencontre (privées) |
+| `onboardingCompletedAt` | Date | — | Fin de l'onboarding |
+| `consents` | [{ version, acceptedAt }] | — | Journal de consentement |
 | `avatar_initials` | String | 2 majuscules | Initiales générées depuis `name` |
 | `createdAt` | Date | auto (timestamps) | Date de création |
 | `updatedAt` | Date | auto (timestamps) | Date de dernière modification |
 
-**Index :** `{ email: 1 }` unique
+**Index :** `{ email: 1 }` unique, `{ googleId: 1 }` unique, `{ interests: 1 }`
+
+### `refreshtokens` et `emailtokens`
+
+Sessions (7 jours) et liens envoyés par email (24 h pour confirmer, 1 h pour réinitialiser). Seul le hash SHA-256 du token est stocké ; un index TTL supprime les entrées expirées.
 
 ### `trips`
 
@@ -99,7 +110,7 @@ docker compose exec backend npm run seed
 docker compose exec backend npm run seed:reset
 ```
 
-Le script insère : **4 utilisateurs**, **6 voyages**, **4 activités**, **4 témoignages**.
+Le script insère : **5 comptes fixes** et des voyageurs générés, **6 voyages**, **4 activités**, **4 témoignages**.
 
 ### Comptes de test
 
@@ -109,6 +120,7 @@ Le script insère : **4 utilisateurs**, **6 voyages**, **4 activités**, **4 té
 | alice@example.com | alice123 | Voyageur |
 | bob@example.com | bob123 | Voyageur |
 | user@user.com | user | Voyageur |
+| amina@example.com | amina123 | Local |
 
 ### Voyages de test
 

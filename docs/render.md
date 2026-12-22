@@ -20,6 +20,11 @@
 | `PORT` | `5000` |
 | `MONGO_URI` | URI MongoDB Atlas |
 | `JWT_SECRET` | Clé secrète aléatoire |
+| `PROXY_SECRET` | Clé secrète aléatoire, **identique** à celle du frontend |
+| `APP_URL` | URL publique du frontend (liens des emails) |
+| `SMTP_URL` | `smtps://user:pass@hote:465` — sans elle, aucun email ne part |
+| `MAIL_FROM` | Expéditeur, ex. `SoloWithPeace <no-reply@domaine>` |
+| `GOOGLE_CLIENT_ID` | Client OAuth Google (facultatif) |
 
 ### Frontend (`swp-frontend`)
 
@@ -27,6 +32,10 @@
 |----------|--------|
 | `NODE_ENV` | `production` |
 | `BACKEND_URL` | `https://swp-backend-ohy0.onrender.com` |
+| `PROXY_SECRET` | Identique à celle du backend |
+| `CLIENT_IP_HEADER` | `cf-connecting-ip` |
+
+> Sans `PROXY_SECRET` ou si `CLIENT_IP_HEADER` est absent des requêtes, tous les visiteurs partagent la même limite (10 connexions par minute pour tout le site). À vérifier au premier déploiement.
 
 > `BACKEND_URL` est lue **au runtime** par le proxy — pas besoin de redéployer si l'URL du backend change.
 
