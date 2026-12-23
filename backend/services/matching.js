@@ -48,7 +48,8 @@ const presentPerson = (user) => ({
 });
 
 const eligible = (role, extra) => ({
-  role, onboardingCompletedAt: { $ne: null }, emailVerifiedAt: { $ne: null }, interests: { $in: INTERESTS }, ...extra,
+  role, onboardingCompletedAt: { $ne: null }, emailVerifiedAt: { $ne: null }, interests: { $in: INTERESTS },
+  bannedAt: null, suspendedUntil: { $not: { $gt: new Date() } }, ...extra,
 });
 
 async function findTravellers(trip) {

@@ -164,19 +164,19 @@ export default function LoginPage() {
                 </Link>
               </p>
 
-              {/* Comptes de démo */}
-              <div className="mt-6 rounded-2xl border border-zinc-200 bg-[#F6F1E6]/50 p-4">
+              {/* Comptes de démo, créés par le seed : jamais affichés hors développement */}
+              {process.env.NODE_ENV === 'development' && <div className="mt-6 rounded-2xl border border-zinc-200 bg-[#F6F1E6]/50 p-4">
                 <p className="mb-2 text-xs font-semibold text-zinc-500 uppercase tracking-wide">Comptes de démo</p>
                 <div className="flex flex-col gap-1 text-xs text-zinc-600 font-mono">
                   <span>admin@admin.com · admin</span>
                   <span>user@user.com · user</span>
                   <span>alice@example.com · alice123</span>
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs text-zinc-500">
+          <p className="mt-6 text-center text-xs text-zinc-600">
             <Link href="/" className="hover:text-zinc-700">← Retour à l&apos;accueil</Link>
           </p>
         </div>

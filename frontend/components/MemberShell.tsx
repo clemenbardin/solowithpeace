@@ -8,9 +8,10 @@ import { useAuth, type AuthUser } from '../context/AuthContext';
 const linksFor = (role: string) => [
   { href: '/dashboard', label: 'Accueil' },
   ...(role === 'Admin'
-    ? [{ href: '/admin', label: 'Administration' }]
+    ? [{ href: '/admin', label: 'Administration' }, { href: '/admin/moderation', label: 'Modération' }]
     : [{ href: '/voyages', label: role === 'Local' ? 'Disponibilités' : 'Voyages' }, { href: '/contacts', label: 'Contacts' }]),
   { href: '/onboarding/etape-1', label: 'Profil' },
+  { href: '/parametres', label: 'Paramètres' },
 ];
 
 export default function MemberShell({ user, title, children }: { user: AuthUser; title: string; children: ReactNode }) {

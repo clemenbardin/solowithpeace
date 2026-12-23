@@ -17,6 +17,7 @@ const ownProfile = (user) => ({
   local: user.local?.city
     ? { city: user.local.city, weekdays: user.local.weekdays, paused: Boolean(user.local.paused) }
     : null,
+  hasPassword: Boolean(user.password),
   emailVerified: Boolean(user.emailVerifiedAt),
   hasConsented: user.consents.length > 0,
   onboardingCompleted: Boolean(user.onboardingCompletedAt),

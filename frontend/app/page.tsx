@@ -188,6 +188,10 @@ export default function Home() {
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-black">SW</div>
             <p className="text-sm font-semibold">SoloWithPeace</p>
           </div>
+          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 text-sm">
+            <Link href="/mentions-legales" className="py-2 underline underline-offset-4">Mentions légales</Link>
+            <Link href="/confidentialite" className="py-2 underline underline-offset-4">Confidentialité</Link>
+          </nav>
           <p className="text-xs text-zinc-600">
             © {new Date().getFullYear()} • Explorez le Monde en Solo.
           </p>

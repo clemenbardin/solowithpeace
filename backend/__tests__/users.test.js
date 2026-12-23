@@ -85,9 +85,9 @@ describe('/api/users', () => {
     expect((await patch({ role: 'Local' }, admin)).status).toBe(403);
   });
 
-  it('répond 404 si le compte n’existe plus', async () => {
+  it('refuse le token d’un compte supprimé', async () => {
     await User.deleteOne({ _id: user._id });
-    expect((await patch({ bio: 'x' })).status).toBe(404);
-    expect((await request(app).get('/api/users/me').set('Authorization', bearer(user))).status).toBe(404);
+    expect((await patch({ bio: 'x' })).status).toBe(401);
+    expect((await request(app).get('/api/users/me').set('Authorization', bearer(user))).status).toBe(401);
   });
 });

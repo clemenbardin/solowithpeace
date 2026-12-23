@@ -1,5 +1,7 @@
 const { Server } = require('socket.io');
 const User = require('./models/User');
+const liveSockets = require('./lib/liveSockets');
+const { requireActiveAccount } = require('./services/accounts');
 const schemas = require('./schemas');
 const mailer = require('./services/mailer');
 const { verifyAccessToken } = require('./middleware/auth');
@@ -10,7 +12,7 @@ const { messagesSentTotal } = require('./metrics');
 
 const MAX_SOCKETS_PER_USER = 10;
 
-const roomOf = (userId) => `user:${userId}`;
+const { roomOf } = liveSockets;
 
 function attachRealtime(server) {
   const io = new Server(server, {
@@ -20,12 +22,13 @@ function attachRealtime(server) {
     // Le proxy Next.js ne relaie pas les WebSockets : le navigateur se connecte ici directement, sans cookie.
     cors: { origin: process.env.APP_URL || 'http://localhost:3000' },
   });
+  liveSockets.register(io);
   const socketCount = (userId) => io.sockets.adapter.rooms.get(roomOf(userId))?.size ?? 0;
 
   io.use(async (socket, next) => {
     try {
       const { id, exp } = verifyAccessToken(socket.handshake.auth.token);
-      if (!await User.exists({ _id: id })) {throw new ApiError(401, 'TOKEN_INVALID', 'Compte introuvable');}
+      await requireActiveAccount(id);
       if (socketCount(id) >= MAX_SOCKETS_PER_USER) {
         throw new ApiError(429, 'TOO_MANY_CONNECTIONS', 'La messagerie est ouverte dans trop d’onglets');
       }
@@ -57,6 +60,7 @@ function attachRealtime(server) {
         if (!throttles[event](userId)) {throw new ApiError(429, 'RATE_LIMITED', 'Vous écrivez trop vite. Patientez une minute.');}
         const { success, data, error } = schema.safeParse(payload);
         if (!success) {throw new ApiError(400, 'VALIDATION_ERROR', error.issues[0].message);}
+        await requireActiveAccount(userId);
         const matching = await findConversation(data.matchingId, userId);
         reply({ ok: true, ...await action(matching, data, otherMemberId(matching, userId)) });
       } catch (err) {

@@ -3,7 +3,7 @@ const helmet = require('helmet');
 const { register, httpRequestsTotal, httpRequestsDurationMs } = require('./metrics');
 
 const { apiLimiter } = require('./middleware/rateLimit');
-const { notFoundHandler, errorHandler } = require('./lib/errors');
+const { ApiError, notFoundHandler, errorHandler } = require('./lib/errors');
 const authRouter = require('./routes/auth');
 const tripsRouter = require('./routes/trips');
 const matchingsRouter = require('./routes/matchings');
@@ -30,7 +30,12 @@ app.use((req, res, next) => {
   next();
 });
 
+// Protégé par METRICS_TOKEN (CDC §18) ; sans ce secret, fermé en production.
 app.get('/metrics', async (req, res) => {
+  const { METRICS_TOKEN, NODE_ENV } = process.env;
+  if (METRICS_TOKEN ? req.get('authorization') !== `Bearer ${METRICS_TOKEN}` : NODE_ENV === 'production') {
+    throw new ApiError(404, 'NOT_FOUND', 'Route non trouvée');
+  }
   res.set('Content-Type', register.contentType);
   res.end(await register.metrics());
 });

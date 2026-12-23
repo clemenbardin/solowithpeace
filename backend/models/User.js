@@ -27,6 +27,8 @@ const userSchema = new mongoose.Schema({
     paused:   { type: Boolean },
   },
   onboardingCompletedAt: { type: Date },
+  suspendedUntil: { type: Date }, // sanctions de la modération
+  bannedAt:       { type: Date },
   // Journal de consentement (CDC §8.4.2)
   consents: [{
     _id:        false,

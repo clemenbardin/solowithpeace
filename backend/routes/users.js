@@ -1,10 +1,20 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
+const Matching = require('../models/Matching');
+const Report = require('../models/Report');
+const Trip = require('../models/Trip');
 const User = require('../models/User');
 const schemas = require('../schemas');
 const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimit');
+const { eraseAccount } = require('../services/accounts');
+const mailer = require('../services/mailer');
+const { messagesSentBy } = require('../services/messages');
+const sessions = require('../services/sessions');
 const { buildInitials, ownProfile } = require('../services/profile');
 const { removePendingLocalMatchings } = require('../services/matching');
+const { toDay } = require('../lib/dates');
 const { resolveCity } = require('../lib/cities');
 const { ApiError } = require('../lib/errors');
 const { INTERESTS, CONSENT_VERSION } = require('../constants/profile');
@@ -56,6 +66,41 @@ router.patch('/me', verifyToken, validate(schemas.updateProfile), async (req, re
   // Des demandes reçues pour une ville ou un rôle quittés n'ont plus de sens.
   if (before.role !== user.role || before.cityKey !== user.local?.cityKey) {await removePendingLocalMatchings(user._id);}
   res.json(ownProfile(user));
+});
+
+// Droit d'accès (RGPD) : tout ce que le membre a fourni, sans les données des autres.
+router.get('/me/export', authLimiter, verifyToken, async (req, res) => {
+  const { id } = req.user;
+  const [user, trips, contacts, reports, messages] = await Promise.all([
+    User.findById(id),
+    Trip.find({ owner: id }).sort({ startDate: 1 }),
+    Matching.find({ $or: [{ requester: id }, { recipient: id }] }).sort({ createdAt: 1 }),
+    Report.find({ author: id }).sort({ createdAt: 1 }),
+    messagesSentBy(id),
+  ]);
+  if (!user) {throw notFound();}
+  res.json({
+    profile: ownProfile(user),
+    consents: user.consents,
+    trips: trips.map(({ destination, startDate, endDate }) => ({ destination, startDate: toDay(startDate), endDate: toDay(endDate) })),
+    contacts: contacts.map(({ city, status, requester, createdAt }) => ({ city, status, direction: requester.equals(id) ? 'sent' : 'received', createdAt })),
+    messages,
+    reports: reports.map(({ reason, details, createdAt }) => ({ reason, details, createdAt })),
+  });
+});
+
+router.delete('/me', authLimiter, verifyToken, validate(schemas.deleteAccount), async (req, res) => {
+  const user = await User.findById(req.user.id);
+  if (!user) {throw notFound();}
+  if (user.role === 'Admin') {throw new ApiError(403, 'FORBIDDEN', 'Un compte administrateur ne se supprime pas ici');}
+  // Un compte Google n'a pas de mot de passe à vérifier.
+  if (user.password && !await bcrypt.compare(req.valid.body.password || '', user.password)) {
+    throw new ApiError(403, 'INVALID_PASSWORD', 'Mot de passe incorrect');
+  }
+  await eraseAccount(user._id);
+  sessions.clear(res);
+  mailer.sendAccountDeleted(user).catch((err) => console.error('[mail]', err.message));
+  res.status(204).end();
 });
 
 module.exports = router;

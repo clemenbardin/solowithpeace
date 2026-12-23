@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const { requireActiveAccount } = require('../services/accounts');
 const { ApiError } = require('../lib/errors');
 
 const { JWT_SECRET } = process.env;
@@ -20,12 +21,14 @@ function verifyAccessToken(token) {
   }
 }
 
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
   const [scheme, token] = (req.headers.authorization || '').split(' ');
   if (scheme !== 'Bearer' || !token) {
     throw new ApiError(401, 'TOKEN_MISSING', 'Token manquant');
   }
-  req.user = verifyAccessToken(token);
+  const { id } = verifyAccessToken(token);
+  const { role } = await requireActiveAccount(id);
+  req.user = { id, role };
   next();
 };
 

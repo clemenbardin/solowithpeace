@@ -63,4 +63,18 @@ test('une voyageuse contacte une locale, qui accepte, puis elles échangent avan
   await amina.getByLabel('Votre message').fill('Tu es là ?');
   await amina.getByLabel('Votre message').press('Enter');
   await expect(amina.getByText('Cette conversation n’existe pas ou plus')).toBeVisible();
+
+  // L'administrateur lit la copie des messages, puis suspend Amina, aussitôt déconnectée.
+  const admin = await openAs(browser, 'admin@admin.com', 'admin');
+  await admin.goto('/admin/moderation');
+  const report = admin.getByRole('article', { name: /Amina/ });
+  await report.getByRole('button', { name: /Lire les derniers messages/ }).click();
+  await expect(report.getByText('Avec plaisir !')).toBeVisible();
+  await report.getByRole('button', { name: 'Suspendre 7 jours' }).click();
+  await admin.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(admin.getByText('Aucun signalement à traiter.')).toBeVisible();
+  await amina.goto('/dashboard');
+  await expect(amina).toHaveURL(/login/);
+  await new LoginPage(amina).login('amina@example.com', 'amina123');
+  await expect(amina.getByText(/Votre compte est suspendu jusqu’au/)).toBeVisible();
 });

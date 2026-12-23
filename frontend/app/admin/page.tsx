@@ -23,6 +23,13 @@ export default function AdminPage() {
 
   const adminSections = [
     {
+      title: 'Modération',
+      description: 'Traiter les signalements des membres',
+      href: '/admin/moderation',
+      icon: '🛡️',
+      color: 'from-rose-500/20 to-rose-600/10',
+    },
+    {
       title: 'Feature Flags',
       description: 'Contrôler les fonctionnalités activées',
       href: '/admin/feature-flags',

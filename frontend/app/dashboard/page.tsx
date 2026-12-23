@@ -89,8 +89,8 @@ export default function DashboardPage() {
         </Card>
       )}
       {user.role === 'Admin' && (
-        <Card title="Administration" action={{ href: '/admin', label: 'Ouvrir' }}>
-          <p className="text-zinc-700">Gérez les fonctionnalités activées.</p>
+        <Card title="Modération" action={{ href: '/admin/moderation', label: 'Ouvrir' }}>
+          <p className="text-zinc-700">Traitez les signalements des membres, sous 12 heures.</p>
         </Card>
       )}
     </MemberShell>

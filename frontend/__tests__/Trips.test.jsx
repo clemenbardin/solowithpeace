@@ -169,11 +169,11 @@ describe('Tableau de bord', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
-  it('rappelle de confirmer l’email et ouvre l’administration aux admins', () => {
+  it('rappelle de confirmer l’email et ouvre la modération aux admins', () => {
     mockAuth.user = { ...USER, role: 'Admin', emailVerified: false };
     render(<DashboardPage />);
     expect(screen.getByText(/Confirmez votre adresse/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', '/admin');
+    expect(screen.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', '/admin/moderation');
   });
 
   it.each([

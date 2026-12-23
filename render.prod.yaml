@@ -23,6 +23,8 @@ services:
         generateValue: true      # Clé AES-256 des messages : la perdre rend les messages illisibles
       - key: PROXY_SECRET
         generateValue: true      # Partagé avec le frontend (IP réelle des visiteurs)
+      - key: METRICS_TOKEN
+        generateValue: true      # Exigé pour lire /metrics
       - key: APP_URL
         sync: false              # URL publique du frontend : emails et origine autorisée pour la messagerie
       - key: SMTP_URL

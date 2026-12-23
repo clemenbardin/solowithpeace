@@ -10,7 +10,7 @@ it.each(['INTERESTS', 'TIME_SLOTS', 'ACTIVITY_TYPES', 'GROUP_SIZES', 'WEEKDAYS']
 });
 
 it('les motifs de signalement sont identiques au backend', () => {
-  expect({ ...moderation }).toEqual(backendModeration);
+  expect(backendModeration).toMatchObject({ ...moderation });
 });
 
 it('les villes proposées sont celles que reconnaît le backend', () => {

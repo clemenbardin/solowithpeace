@@ -1,51 +1,13 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { apiFetch, errorMessage } from '../lib/api';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import type { Person } from '../lib/matches';
 import { OTHER_REASON, REPORT_REASONS } from '../lib/moderation';
+import { useSubmit } from '../lib/useSubmit';
 import { FormError } from './AuthShell';
+import Modal, { PRIMARY, SECONDARY } from './Modal';
 
-const BUTTON = 'h-11 rounded-full px-6 text-sm font-bold transition disabled:opacity-60';
-const PRIMARY = `${BUTTON} bg-zinc-900 text-white hover:bg-zinc-800`;
-const SECONDARY = `${BUTTON} border border-zinc-300 bg-white hover:border-zinc-500`;
 const LINK = 'min-h-11 text-sm font-semibold text-zinc-700 underline underline-offset-4 hover:text-zinc-900';
-
-// Fermer passe toujours par close() : le navigateur rend alors le focus au bouton d'origine.
-function Modal({ dialog, title, onClose, children }: { dialog: RefObject<HTMLDialogElement | null>; title: string; onClose: () => void; children: ReactNode }) {
-  const titleId = useId();
-
-  useEffect(() => { dialog.current?.showModal(); }, [dialog]);
-
-  return (
-    <dialog ref={dialog} aria-labelledby={titleId} onClose={onClose} className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 text-zinc-900 backdrop:bg-zinc-900/50">
-      <h2 id={titleId} className="mb-4 text-xl font-bold">{title}</h2>
-      {children}
-    </dialog>
-  );
-}
-
-// Envoie une action de sécurité et garde son état. `submit` renvoie true si le serveur l'a acceptée.
-function useSubmit(path: string) {
-  const [error, setError] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const submit = async (body?: object) => {
-    setError('');
-    setSending(true);
-    try {
-      const res = await apiFetch(path, { method: 'POST', ...(body && { body: JSON.stringify(body) }) });
-      if (!res.ok) setError(await errorMessage(res));
-      return res.ok;
-    } catch {
-      setError('Connexion au serveur impossible. Réessayez.');
-      return false;
-    } finally {
-      setSending(false);
-    }
-  };
-  return { error, sending, submit };
-}
 
 function BlockForm({ person, onDone, close }: { person: Person; onDone: () => void; close: () => void }) {
   const { error, sending, submit } = useSubmit(`/api/blocks/${encodeURIComponent(person.id)}`);

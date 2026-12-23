@@ -6,6 +6,7 @@ const FeatureFlag = require('../models/FeatureFlag');
 const schemas = require('../schemas');
 const sessions = require('../services/sessions');
 const { sendEmailToken, consumeEmailToken } = require('../services/emailTokens');
+const { assertActive } = require('../services/accounts');
 const { buildInitials, ownProfile } = require('../services/profile');
 const { signAccessToken, verifyToken } = require('../middleware/auth');
 const { authLimiter } = require('../middleware/rateLimit');
@@ -64,6 +65,7 @@ router.post('/login', authLimiter, validate(schemas.login), async (req, res) => 
   if (!user?.password || !isValid) {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email ou mot de passe incorrect');
   }
+  assertActive(user);
   await assertNotInMaintenance(user);
   await sessions.issue(res, user._id);
   authSuccessTotal.inc();
@@ -128,6 +130,7 @@ router.post('/google', authLimiter, validate(schemas.google), async (req, res) =
     }
   }
 
+  assertActive(user);
   await assertNotInMaintenance(user);
   await sessions.issue(res, user._id);
   authSuccessTotal.inc();
@@ -145,6 +148,7 @@ router.post('/refresh', async (req, res) => {
     sessions.clear(res);
     throw new ApiError(401, 'SESSION_EXPIRED', 'Session expirée, reconnectez-vous');
   }
+  assertActive(user);
   await sessions.issue(res, user._id, session.family);
   await assertNotInMaintenance(user);
   res.json(sessionBody(user));

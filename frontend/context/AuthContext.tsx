@@ -19,6 +19,7 @@ export type AuthUser = {
   interests: string[];
   preferences: Preferences;
   local: { city: string; weekdays: string[]; paused: boolean } | null;
+  hasPassword: boolean;
   emailVerified: boolean;
   hasConsented: boolean;
   onboardingCompleted: boolean;

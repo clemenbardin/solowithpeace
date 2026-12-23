@@ -4,7 +4,7 @@ const app = require('../app');
 describe('Feature Flags API', () => {
   let adminToken;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     const res = await request(app)
       .post('/api/auth/login')
       .send({ email: 'admin@admin.com', password: 'admin' });

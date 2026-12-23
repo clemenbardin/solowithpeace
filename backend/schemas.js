@@ -2,7 +2,7 @@ const { z } = require('zod');
 const { resolveCity } = require('./lib/cities');
 const { daysBetween, today, addDays } = require('./lib/dates');
 const { SELECTABLE_ROLES, INTERESTS, TIME_SLOTS, ACTIVITY_TYPES, GROUP_SIZES, WEEKDAYS } = require('./constants/profile');
-const { REPORT_REASONS, OTHER_REASON } = require('./constants/moderation');
+const { REPORT_REASONS, OTHER_REASON, DECISIONS } = require('./constants/moderation');
 
 // Neutralise les balises HTML (« <3 » reste intact) ; l'échappement à l'affichage reste assuré par React.
 const stripTags = (value) => value.replace(/(?<!<)<+(?=[a-z/!?])/gi, '');
@@ -72,5 +72,8 @@ module.exports = {
     details: text(1000, 'Précisions').optional(),
     block: z.boolean().optional(),
   }).refine(({ reason, details }) => reason !== OTHER_REASON || details, { path: ['details'], error: 'Précisez ce qui s’est passé' }),
+  reportQueue: z.object({ status: z.enum(['pending', 'closed']).default('pending') }),
+  decideReport: z.strictObject({ decision: z.enum(DECISIONS, { error: 'Décision inconnue' }) }),
+  deleteAccount: z.strictObject({ password: z.string().max(200, 'Mot de passe invalide').optional() }),
   objectId: z.object({ id: objectIdString }),
 };

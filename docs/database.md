@@ -30,6 +30,7 @@ Comptes utilisateurs de la plateforme.
 | `preferences` | Object | `timeSlots`, `activityTypes`, `groupSize` | Préférences de rencontre (privées) |
 | `local` | { city, cityKey, weekdays, paused } | profil `Local` | Ville, jours disponibles, mise en pause |
 | `onboardingCompletedAt` | Date | — | Fin de l'onboarding |
+| `suspendedUntil`, `bannedAt` | Date | — | Sanctions de la modération, vérifiées à chaque requête |
 | `consents` | [{ version, acceptedAt }] | — | Journal de consentement |
 | `avatar_initials` | String | 2 majuscules | Initiales générées depuis `name` |
 | `createdAt` | Date | auto (timestamps) | Date de création |
@@ -104,9 +105,13 @@ Une entrée par paire, valable dans les deux sens : `userA` et `userB` (identifi
 | `author`, `target` | ObjectId → `User` | Auteur, personne signalée |
 | `matching` | ObjectId → `Matching` | Contact concerné, absent depuis une suggestion |
 | `reason`, `details` | String | Motif (`constants/moderation.js`), précisions (1000 max) |
+| `priority` | Boolean | Menaces ou mineurs : traités en premier |
+| `evidence` | [{ sender, body, createdAt }] | Copie chiffrée des 20 derniers messages |
 | `status` | String | `pending`, `resolved`, `dismissed` |
+| `decision`, `decidedBy`, `decidedAt` | String, ObjectId, Date | `dismissed`, `warning`, `suspension`, `ban` |
+| `anonymizedAt` | Date | Anonymisation après 12 mois |
 
-**Index :** `{ status, createdAt }` pour la file de modération, `{ author, createdAt }`, `{ target }`. L'anonymisation après 12 mois (CDC §8.3) reste à faire.
+**Index :** `{ status, priority, createdAt }` pour la file de modération, `{ author, createdAt }`, `{ target }`. Une tâche quotidienne (`services/retention.js`) anonymise les signalements après 12 mois.
 
 ### `contactattempts`
 

@@ -9,6 +9,8 @@ const TripQuota = require('../models/TripQuota');
 const ContactAttempt = require('../models/ContactAttempt');
 const Matching = require('../models/Matching');
 const Message = require('../models/Message');
+const Block = require('../models/Block');
+const Report = require('../models/Report');
 const FeatureFlag = require('../models/FeatureFlag');
 const assertSeedAllowed = require('./assertSeedAllowed');
 const { VOYAGEUR_COUNT, buildCoreUsers, buildVoyageurs } = require('./factories/userFactory');
@@ -40,6 +42,8 @@ async function seed() {
     await ContactAttempt.deleteMany({});
     await Message.deleteMany({});
     await Matching.deleteMany({});
+    await Block.deleteMany({});
+    await Report.deleteMany({});
     await FeatureFlag.deleteMany({});
     console.log('[Seed] Collections vidées');
   }

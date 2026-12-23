@@ -246,6 +246,8 @@ Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige
 |---------|----------|------|-------------|
 | `GET` | `/api/users/me` | Bearer JWT | Profil courant |
 | `PATCH` | `/api/users/me` | Bearer JWT | Modifier rôle, intérêts, préférences, bio, disponibilités d'un local ; terminer l'onboarding |
+| `GET` | `/api/users/me/export` | Bearer JWT | Télécharger ses données (RGPD) |
+| `DELETE` | `/api/users/me` | Bearer JWT + mot de passe | Supprimer le compte et ses données, immédiatement |
 
 Erreurs : `{ code, message, details }`. Les routes des feature flags renvoient encore `{ error }`.
 
@@ -279,13 +281,18 @@ L'envoi, la saisie et la lecture passent par Socket.IO : voir [docs/architecture
 |---------|----------|------|-------------|
 | `POST` | `/api/blocks/:userId` | Bearer JWT | Blocage immédiat, mutuel et définitif |
 | `POST` | `/api/reports` | Bearer JWT | Signaler (userId, reason, details, matchingId, block) ; 10 par 24 h |
+| `GET` | `/api/reports?status=` | Admin | File de modération (`pending` ou `closed`) |
+| `GET` | `/api/reports/:id/messages` | Admin | Copie des 20 derniers messages |
+| `PATCH` | `/api/reports/:id` | Admin | Décider : `dismissed`, `warning`, `suspension`, `ban` |
+
+Un compte suspendu ou fermé reçoit une erreur 403 à chaque requête. Voir [docs/moderation.md](docs/moderation.md).
 
 ### Système
 
 | Méthode | Endpoint | Auth | Description |
 |---------|----------|------|-------------|
 | `GET` | `/api/health` | Non | `{ status: "OK", timestamp }` |
-| `GET` | `/metrics` | Non | Métriques Prometheus (scrape interne) |
+| `GET` | `/metrics` | `Bearer METRICS_TOKEN` | Métriques Prometheus ; fermées en production sans ce secret |
 
 **Authentification :** header `Authorization: Bearer <token>`. Retourne 401 si absent ou expiré.
 
@@ -311,8 +318,8 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 
 | Projet | Tests | Couverture lignes |
 |--------|-------|-------------------|
-| Backend | 183/183 | **98%** |
-| Frontend | 116/116 | **98%** (modules critiques) |
+| Backend | 213/213 | **98%** |
+| Frontend | 129/129 | **98%** (modules critiques) |
 
 ### Architecture des tests
 
@@ -326,6 +333,7 @@ npm run test:coverage     # Rapport dans frontend/coverage/
 | `security.test.js` | Limitation des requêtes, en-têtes, envoi des emails |
 | `trips.test.js` | Création, droits d'accès, dates, chevauchements, suppression automatique, villes |
 | `matching.test.js` | Score, conditions de compatibilité, demandes de contact, cohérence avec les voyages |
+| `safety.test.js`, `moderation.test.js` | Blocage, signalement, sanctions, export et suppression du compte, anonymisation |
 | `messages.test.js` | Chiffrement et rotation, droits d'accès, temps réel, doublons, limites, archivage, suppression |
 
 Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-server`) pour une isolation totale — aucune donnée de test ne persiste.
@@ -342,7 +350,7 @@ Chaque suite de test démarre une base MongoDB en mémoire (`mongodb-memory-serv
 
 ### Seuil CI bloquant
 
-La pipeline échoue si la couverture descend sous **60%** sur `statements`, `branches`, `functions` ou `lines` (configuré dans `jest.config.js`).
+La pipeline échoue si la couverture descend sous **70%** sur `statements`, `branches`, `functions` ou `lines` (configuré dans `jest.config.js`).
 
 ---
 
@@ -352,7 +360,7 @@ La pipeline échoue si la couverture descend sous **60%** sur `statements`, `bra
 
 | Workflow | Déclencheur | Jobs |
 |----------|-------------|------|
-| `ci.yml` | Push / PR → `main`, `develop` | Lint, types, audit npm, build, tests matrix Node 20/22 |
+| `ci.yml` | Push / PR → `main`, `develop` | Lint, types, audit npm, build, tests matrix Node 20/22, e2e, accessibilité, Lighthouse |
 | `docker.yml` | Push → `main` ou tag `v*.*.*` | Build & push images production vers GHCR |
 | `deploy-staging.yml` | Push → `develop` | Build & push images staging vers GHCR |
 
@@ -416,4 +424,5 @@ Husky configure automatiquement un hook `pre-commit` qui exécute ESLint sur les
 | [docs/devops.md](docs/devops.md) | Workflow Git, pipeline CI/CD, stratégie de tests, déploiement, monitoring |
 | [docs/sre.md](docs/sre.md) | SLO, procédures d'incident, runbooks, métriques clés |
 | [docs/retrospective.md](docs/retrospective.md) | Difficultés rencontrées, améliorations futures, leçons apprises |
+| [docs/moderation.md](docs/moderation.md) | Traitement des signalements |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Guide de contribution, conventions |
