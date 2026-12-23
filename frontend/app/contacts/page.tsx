@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { FormError } from '../../components/AuthShell';
 import MemberShell from '../../components/MemberShell';
-import { StayStrip } from '../../components/DayStrip';
 import ProfileCard from '../../components/ProfileCard';
 import { PRIMARY, SECONDARY } from '../../components/ui';
 import { apiFetch, errorMessage } from '../../lib/api';
@@ -47,9 +46,9 @@ function Group({ title, contacts, onBlocked, children }: { title: string; contac
   return (
     <section>
       <h2 className="mb-4 text-2xl font-bold tracking-tight">{title}</h2>
-      <div className="flex flex-col gap-4">
+      <div className="grid gap-5 md:grid-cols-2">
         {contacts.map((contact) => (
-          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={whereAndWhen(contact)} strip={contact.startDate && contact.endDate && <StayStrip startDate={contact.startDate} endDate={contact.endDate} tone="shared" />} matchingId={contact.id} onBlocked={onBlocked}>
+          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={whereAndWhen(contact)} city={contact.city} matchingId={contact.id} onBlocked={onBlocked}>
             {children(contact)}
           </ProfileCard>
         ))}

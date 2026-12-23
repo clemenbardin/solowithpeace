@@ -1,12 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FormError } from '../../components/AuthShell';
 import AvailabilityForm from '../../components/AvailabilityForm';
 import MemberShell from '../../components/MemberShell';
 import TripForm from '../../components/TripForm';
 import TripList from '../../components/TripList';
-import { CARD } from '../../components/ui';
+import Photo from '../../components/Photo';
 import { useMember } from '../../lib/useMember';
 import type { Trip } from '../../lib/trips';
 import { useApiData } from '../../lib/useApiData';
@@ -16,6 +17,8 @@ export default function TripsPage() {
   const isTraveller = user?.role === 'Voyageur';
   const { data: trips, error } = useApiData<Trip[]>(isTraveller ? '/api/trips' : null);
   const router = useRouter();
+  // Ville choisie depuis l'accueil ou le tableau de bord.
+  const [initialCity] = useState(() => (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('ville') ?? ''));
 
   if (!user) return null;
 
@@ -43,9 +46,12 @@ export default function TripsPage() {
           ? <section aria-label="Voyages à venir"><TripList trips={current} /></section>
           : <p>Aucun voyage à venir. Ajoutez votre prochaine destination ci-dessous.</p>
       )}
-      <section className={`${CARD} max-w-2xl`}>
-        <h2 className="mb-5 text-xl font-bold">Ajouter un voyage</h2>
-        <TripForm onSaved={(trip) => router.push(`/voyages/${trip.id}`)} />
+      <section className="grid overflow-hidden rounded-modal border border-line lg:grid-cols-2">
+        <div className="p-5 sm:p-8">
+          <h2 className="mb-5 text-2xl font-bold tracking-tight">Ajouter un voyage</h2>
+          <TripForm initialCity={initialCity} onSaved={(trip) => router.push(`/voyages/${trip.id}`)} />
+        </div>
+        <Photo src="/photos/sentier.webp" sizes="(min-width: 1024px) 550px, 1px" className="hidden lg:flex" />
       </section>
       {past.length > 0 && (
         <section>

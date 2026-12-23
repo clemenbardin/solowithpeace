@@ -8,8 +8,8 @@ import CityField from './CityField';
 
 const EMPTY: TripInput = { destination: '', startDate: '', endDate: '' };
 
-export default function TripForm({ trip, onSaved }: { trip?: Trip; onSaved: (trip: Trip) => void }) {
-  const [form, setForm] = useState<TripInput>(trip ? { destination: trip.destination, startDate: trip.startDate, endDate: trip.endDate } : EMPTY);
+export default function TripForm({ trip, initialCity = '', onSaved }: { trip?: Trip; initialCity?: string; onSaved: (trip: Trip) => void }) {
+  const [form, setForm] = useState<TripInput>(trip ? { destination: trip.destination, startDate: trip.startDate, endDate: trip.endDate } : { ...EMPTY, destination: initialCity });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 

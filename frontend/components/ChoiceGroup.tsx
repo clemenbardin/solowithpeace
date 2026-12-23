@@ -22,7 +22,7 @@ export default function ChoiceGroup({ legend, hint, name, options, selected, onC
         {options.map((option) => (
           <label
             key={option}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-control border border-muted bg-white px-4 text-sm font-medium transition-colors hover:bg-primary-soft has-checked:border-ink has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-muted bg-white px-4 text-sm font-medium transition-colors hover:bg-mist has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
           >
             <input
               type={multiple ? 'checkbox' : 'radio'}

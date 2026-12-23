@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft, CalendarDays, House, LogOut, MapPinned, MessagesSquare, Settings, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { useAuth, type AuthUser } from '../context/AuthContext';
+import { cityPhoto } from '../lib/photos';
 import Brand from './Brand';
+import Photo from './Photo';
 
 const linksFor = (role: string) => [
   { href: '/dashboard', label: 'Accueil', Icon: House },
@@ -22,11 +24,13 @@ type Props = {
   user: AuthUser;
   title: string;
   intro?: ReactNode;
+  city?: string; // photo de la ville derrière le titre
+  lead?: ReactNode; // avatar à côté du titre
   back?: { href: string; label: string };
   children: ReactNode;
 };
 
-export default function MemberShell({ user, title, intro, back, children }: Props) {
+export default function MemberShell({ user, title, intro, city, lead, back, children }: Props) {
   const { logout } = useAuth();
   const pathname = usePathname();
   const inChat = pathname.startsWith('/chat/');
@@ -36,7 +40,7 @@ export default function MemberShell({ user, title, intro, back, children }: Prop
   return (
     <div className="min-h-dvh">
       <header className="border-b border-line">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-4 py-2">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-2">
           <Brand />
           {/* Une seule navigation : barre d'onglets en bas sur mobile, dans l'en-tête ensuite. La conversation garde toute la hauteur. */}
           <nav
@@ -60,15 +64,27 @@ export default function MemberShell({ user, title, intro, back, children }: Prop
           </button>
         </div>
       </header>
-      <main className={`mx-auto flex max-w-5xl flex-col gap-8 px-4 pt-6 sm:pt-10 ${inChat ? 'pb-0' : 'pb-28 md:pb-16'}`}>
+      <main className={`mx-auto flex flex-col gap-8 px-4 pt-6 sm:pt-10 ${inChat ? 'max-w-3xl pb-0' : 'max-w-6xl pb-28 md:pb-16'}`}>
         <div>
           {back && (
             <Link href={back.href} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline underline-offset-4">
               <ArrowLeft aria-hidden="true" />{back.label}
             </Link>
           )}
-          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
-          {intro && <div className="mt-2 max-w-prose text-base leading-6">{intro}</div>}
+          {city ? (
+            <Photo src={cityPhoto(city)} sizes="(min-width: 1152px) 1120px, 100vw" preload shade="strong" className="min-h-64 flex-col justify-end rounded-modal p-6 text-white sm:min-h-80 sm:p-8">
+              <h1 className="text-4xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-[3.5rem] sm:leading-tight">{title}</h1>
+              {intro && <div className="mt-1">{intro}</div>}
+            </Photo>
+          ) : (
+            <div className="flex items-center gap-4">
+              {lead}
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
+                {intro && <div className="mt-1 max-w-prose leading-6">{intro}</div>}
+              </div>
+            </div>
+          )}
         </div>
         {children}
       </main>

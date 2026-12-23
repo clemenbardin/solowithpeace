@@ -15,8 +15,8 @@ La charte vient du cahier des charges (§7.3). Les valeurs sont définies une se
 
 | Nom | Usage |
 |-----|-------|
-| `primary` | Marque, boutons, liens |
-| `accent` | Sélection et jours en commun. Texte foncé dessus ; jamais en texte sur blanc (contraste insuffisant) |
+| `primary` | Boutons, liens, sélection. Pas de grands aplats : les photos portent la page |
+| `accent` | Petites touches : onglet actif, pastille. Jamais en texte sur blanc (contraste insuffisant) |
 | `success`, `danger` | Validation ; erreurs et signalements. Jamais en décoration |
 | `ink`, `muted` | Texte, texte secondaire (`muted` uniquement sur fond blanc) |
 | `mist`, `line` | Fonds, séparateurs |
@@ -25,7 +25,7 @@ La charte vient du cahier des charges (§7.3). Les valeurs sont définies une se
 - Police : Inter, servie par le site. Icônes : Lucide uniquement, avec `aria-hidden`.
 - Zones tactiles : 44 px au minimum.
 - Styles des boutons, liens, cartes et champs : `components/ui.ts`.
-- La bande de jours (`components/DayStrip.tsx`) est l'élément reconnaissable du produit : bleu pour mes jours, orange pour les jours en commun ou disponibles. Les dates sont toujours écrites à côté.
+- Photos : `components/Photo.tsx` et `lib/photos.ts`. Fichiers dans `public/photos`, issus d'Unsplash (licence libre, usage commercial autorisé). Une ville sans photo reçoit `carte.webp`. Pour en ajouter une : déposer le fichier et compléter la liste.
 
 ## Gabarits
 

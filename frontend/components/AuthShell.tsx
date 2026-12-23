@@ -4,13 +4,13 @@ import { useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { CircleAlert } from 'lucide-react';
 import Brand from './Brand';
-import OverlapCalendar from './OverlapCalendar';
+import Photo from './Photo';
 import { FIELD, LINK, PRIMARY } from './ui';
 
-// Formulaires hors espace membre : la saisie à gauche, l'idée du produit à droite sur grand écran.
+// Formulaires hors espace membre : la saisie, et une photo à droite (en bandeau sur mobile).
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
+    <div className="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
       <div className="flex flex-col px-4 sm:px-8">
         <header className="py-2"><Brand /></header>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
@@ -19,7 +19,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <div className="mt-8">{children}</div>
         </main>
       </div>
-      <aside aria-label="Présentation" className="hidden items-center bg-primary px-12 lg:flex xl:px-16"><OverlapCalendar /></aside>
+      <Photo src="/photos/soir.webp" sizes="(min-width: 1024px) 50vw, 100vw" className="order-first h-40 lg:order-none lg:h-auto" />
     </div>
   );
 }

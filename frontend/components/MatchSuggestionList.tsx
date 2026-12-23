@@ -6,9 +6,8 @@ import { apiFetch, errorMessage } from '../lib/api';
 import type { Match } from '../lib/matches';
 import { useApiData } from '../lib/useApiData';
 import { FormError } from './AuthShell';
-import { WeekStrip } from './DayStrip';
 import ProfileCard from './ProfileCard';
-import { LINK, PRIMARY } from './ui';
+import { CHIP, LINK, PRIMARY } from './ui';
 
 const FILTERS = [
   { value: 'all', label: 'Tous' },
@@ -90,18 +89,18 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className="min-h-11 rounded-control border border-muted bg-white px-4 text-sm font-medium hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-accent"
+                className={`${CHIP} aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white`}
               >
                 {label}
               </button>
             ))}
           </div>
         )}
-        {visible.map((match) => (
-          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} strip={match.weekdays && <WeekStrip weekdays={match.weekdays} />} sharedInterests={match.sharedInterests} onBlocked={reload}>
+        <div className="grid gap-5 md:grid-cols-2">{visible.map((match) => (
+          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} sharedInterests={match.sharedInterests} onBlocked={reload}>
             <ContactAction match={match} tripId={tripId} onChange={reload} />
           </ProfileCard>
-        ))}
+        ))}</div>
       </div>
     </section>
   );

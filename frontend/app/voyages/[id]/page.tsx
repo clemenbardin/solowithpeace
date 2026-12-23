@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
-import { StayStrip } from '../../../components/DayStrip';
 import MatchSuggestionList from '../../../components/MatchSuggestionList';
 import MemberShell from '../../../components/MemberShell';
 import TripForm from '../../../components/TripForm';
@@ -50,9 +49,8 @@ export default function TripPage() {
   if (!user) return null;
 
   return (
-    <MemberShell user={user} title={trip ? trip.destination : error ? 'Voyage indisponible' : 'Chargement…'} intro={trip && formatStay(trip)} back={{ href: '/voyages', label: 'Mes voyages' }}>
+    <MemberShell user={user} title={trip ? trip.destination : error ? 'Voyage indisponible' : 'Chargement…'} city={trip?.destination} intro={trip && formatStay(trip)} back={{ href: '/voyages', label: 'Mes voyages' }}>
       <FormError message={error} />
-      {trip && <div className="-mt-4"><StayStrip {...trip} tone="own" /></div>}
       {trip && trip.status !== 'completed' && (
         <>
           {user.role === 'Voyageur' && <MatchSuggestionList tripId={trip.id} />}

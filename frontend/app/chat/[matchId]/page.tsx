@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { SendHorizontal } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
+import Avatar from '../../../components/Avatar';
 import ChatBubble from '../../../components/ChatBubble';
 import MemberShell from '../../../components/MemberShell';
 import SafetyActions from '../../../components/SafetyActions';
@@ -87,6 +88,7 @@ export default function ChatPage() {
       user={user}
       title={person?.firstName ?? (error ? 'Conversation indisponible' : 'Chargement…')}
       intro={contact && whereAndWhen(contact)}
+      lead={person && <Avatar person={person} />}
       back={{ href: '/contacts', label: 'Tous mes contacts' }}
     >
       {person && (

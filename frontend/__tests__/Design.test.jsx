@@ -3,8 +3,11 @@ import userEvent from '@testing-library/user-event';
 import FeatureFlagsPage from '../app/admin/feature-flags/page';
 import ReportsPage from '../app/signalements/page';
 import HelpPage from '../app/aide/page';
-import { StayStrip } from '../components/DayStrip';
-import { countdown, daysOf } from '../lib/trips';
+import { existsSync } from 'fs';
+import { join } from 'path';
+import { cityPhoto } from '../lib/photos';
+import { CITIES } from '../lib/cities';
+import { countdown } from '../lib/trips';
 
 const mockReplace = jest.fn();
 const mockAuth = { user: null, loading: false, logout: jest.fn() };
@@ -61,14 +64,15 @@ it('couvre les six sujets d’aide demandés', () => {
   expect(screen.getAllByRole('img')).toHaveLength(6);
 });
 
-it('calcule les jours d’un séjour et le temps restant', () => {
-  expect(daysOf('2026-03-28', '2026-03-30').map(({ letter, number }) => `${letter}${number}`)).toEqual(['S28', 'D29', 'L30']); // passage à l'heure d'été
+it('calcule le temps restant', () => {
   expect(countdown({ startDate: '2026-06-12' }, '2026-06-01')).toBe('Dans 11 jours');
   expect(countdown({ startDate: '2026-06-12' }, '2026-06-11')).toBe('Demain');
   expect(countdown({ startDate: '2026-06-12' }, '2026-06-13')).toBe('En ce moment');
 });
 
-it('abrège la bande d’un long séjour', () => {
-  render(<StayStrip startDate="2026-06-01" endDate="2026-06-30" tone="own" />);
-  expect(screen.getByText('+16')).toBeInTheDocument();
+it('trouve la photo de chaque ville, avec une photo générale par défaut', () => {
+  expect(cityPhoto('Athènes')).toBe('/photos/athenes.webp');
+  expect(cityPhoto('New York')).toBe('/photos/new-york.webp');
+  expect(cityPhoto('Trifouillis')).toBe('/photos/carte.webp');
+  CITIES.forEach((city) => expect(existsSync(join(__dirname, '../public', cityPhoto(city)))).toBe(true));
 });

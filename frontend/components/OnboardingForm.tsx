@@ -71,7 +71,7 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
   return (
     <form onSubmit={handleSubmit}>
       <p className="text-sm font-semibold">Étape {step} sur {STEPS.length}</p>
-      <progress value={step} max={STEPS.length} aria-label="Progression" className="mb-6 mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent" />
+      <progress value={step} max={STEPS.length} aria-label="Progression" className="mb-6 mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-primary" />
       <FormError message={error} />
 
       <div className="flex flex-col gap-6">
@@ -79,7 +79,7 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
           <fieldset className="flex flex-col gap-3">
             <legend className="sr-only">Votre rôle</legend>
             {ROLES.map(({ value, title, description }) => (
-              <label key={value} className="flex cursor-pointer gap-3 rounded-card border border-muted bg-white p-4 hover:bg-primary-soft has-checked:border-ink has-checked:bg-accent-soft">
+              <label key={value} className="flex cursor-pointer gap-3 rounded-card border border-muted bg-white p-4 hover:bg-mist has-checked:border-primary has-checked:bg-primary-soft has-checked:ring-1 has-checked:ring-primary">
                 <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
                 <span>
                   <span className="block font-semibold">{title}</span>

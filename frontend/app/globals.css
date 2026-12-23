@@ -7,7 +7,7 @@
   --color-primary: #1f4e79;
   --color-primary-dark: #173b5c;
   --color-primary-soft: #e9eff5;
-  --color-accent: #e07a00; /* sélection et jours en commun ; trop clair pour du texte sur blanc */
+  --color-accent: #e07a00; /* petites touches ; trop clair pour du texte sur blanc */
   --color-accent-soft: #fdf0df;
   --color-success: #1f7a1f;
   --color-danger: #9b1c1c;
@@ -25,12 +25,6 @@
   --text-3xl--line-height: 1.25;
   --text-4xl: 2.5rem;
   --text-4xl--line-height: 1.15;
-
-  --animate-stay: stay 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-overlap: overlap 500ms 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @keyframes stay { from { transform: scaleX(0); } }
-  @keyframes overlap { from { opacity: 0; transform: scaleY(0.6); } }
 }
 
 @layer base {

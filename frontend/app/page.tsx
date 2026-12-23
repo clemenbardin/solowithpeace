@@ -3,96 +3,80 @@
 import Link from 'next/link';
 import { Ban, EyeOff, Flag, Handshake } from 'lucide-react';
 import Brand from '../components/Brand';
-import OverlapCalendar from '../components/OverlapCalendar';
+import DestinationGrid from '../components/DestinationGrid';
+import Photo from '../components/Photo';
 import SiteFooter from '../components/SiteFooter';
-import { ACCENT, PRIMARY, SECONDARY } from '../components/ui';
+import { ON_PHOTO, PRIMARY } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 
 const STEPS = [
-  { title: 'Décrivez-vous', text: 'Vos centres d’intérêt, vos moments préférés, la taille de groupe qui vous convient.' },
-  { title: 'Indiquez où et quand', text: 'Votre ville et vos dates si vous voyagez, vos jours libres si vous êtes sur place.' },
-  { title: 'Choisissez vos rencontres', text: 'Vous voyez les profils compatibles et demandez un contact. La conversation s’ouvre si l’autre accepte.' },
+  { photo: 'carte', title: 'Indiquez votre voyage', text: 'Une ville, des dates, vos centres d’intérêt.' },
+  { photo: 'pont', title: 'Découvrez qui sera là', text: 'Des voyageurs et des habitants qui aiment les mêmes choses que vous.' },
+  { photo: 'cafe', title: 'Retrouvez-vous sur place', text: 'Vous discutez dès que vous êtes tous les deux d’accord.' },
 ];
 
 const SAFETY = [
-  { Icon: Handshake, title: 'L’accord des deux', text: 'Personne ne peut vous écrire sans que vous ayez accepté.' },
-  { Icon: EyeOff, title: 'Vos dates restent discrètes', text: 'Seuls vos jours en commun sont montrés, et seulement à la personne concernée.' },
-  { Icon: Ban, title: 'Bloquer en deux clics', text: 'La personne ne vous voit plus et la conversation se ferme.' },
-  { Icon: Flag, title: 'Signaler sans être cité', text: 'Un administrateur examine la situation. La personne ne sait pas qui l’a signalée.' },
+  { Icon: Handshake, text: 'Personne ne vous écrit sans votre accord.' },
+  { Icon: EyeOff, text: 'Seuls vos jours en commun sont montrés.' },
+  { Icon: Ban, text: 'Vous bloquez quelqu’un en deux clics.' },
+  { Icon: Flag, text: 'Vos signalements restent confidentiels.' },
 ];
 
 export default function Home() {
   const { user, loading, logout } = useAuth();
+  const hrefFor = (city: string) => (user?.role === 'Voyageur' ? `/voyages?ville=${encodeURIComponent(city)}` : user ? '/dashboard' : '/register');
 
   return (
     <div className="min-h-dvh">
-      <div className="bg-primary text-white">
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
+      <Photo src="/photos/amis.webp" sizes="100vw" preload shade="strong" className="min-h-[88dvh] flex-col text-white">
+        <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <Brand inverse />
-          <div className="flex min-h-11 items-center gap-5 text-sm font-semibold">
-            {!loading && (user
-              ? <button type="button" onClick={logout} className="min-h-11 hover:underline underline-offset-4 focus-visible:outline-white">Déconnexion</button>
-              : <Link href="/login" className="py-3 hover:underline underline-offset-4 focus-visible:outline-white">Se connecter</Link>)}
-          </div>
+          {!loading && (user
+            ? <button type="button" onClick={logout} className={ON_PHOTO}>Déconnexion</button>
+            : <Link href="/login" className={ON_PHOTO}>Se connecter</Link>)}
         </header>
-        <main className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-10 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-24 lg:pt-20">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Voyagez en solo, rencontrez sur place</h1>
-            <p className="mt-4 max-w-prose text-base leading-7 text-white/90 sm:text-xl sm:leading-8">
-              Trouvez des voyageurs et des habitants qui partagent vos centres d’intérêt, dans la même ville et les mêmes jours que vous.
-            </p>
-            <Link href={user ? '/dashboard' : '/register'} className={`${ACCENT} mt-8 min-h-12 px-6 text-base`}>
-              {user ? 'Ouvrir mon espace' : 'Créer mon compte'}
-            </Link>
-          </div>
-          <OverlapCalendar />
+        <main className="mx-auto mt-auto w-full max-w-6xl px-4 pb-12 pt-40 sm:pb-20">
+          <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-[4rem] sm:leading-[1.05]">Voyagez en solo, vivez-le à plusieurs</h1>
+          <p className="mt-4 max-w-xl text-xl leading-8">Rencontrez des voyageurs et des habitants là où vous allez, les mêmes jours que vous.</p>
+          <Link href={user ? '/dashboard' : '/register'} className={`${PRIMARY} mt-8 min-h-14 px-8 text-base focus-visible:outline-white`}>{user ? 'Ouvrir mon espace' : 'Créer mon compte'}</Link>
         </main>
-      </div>
+      </Photo>
+
+      <section aria-labelledby="destinations" className="mx-auto max-w-6xl px-4 pt-16 lg:pt-24">
+        <h2 id="destinations" className="mb-6 text-3xl font-bold tracking-tight">Où partez-vous ?</h2>
+        <DestinationGrid hrefFor={hrefFor} />
+      </section>
 
       <section aria-labelledby="fonctionnement" className="mx-auto max-w-6xl px-4 py-16 lg:py-24">
-        <h2 id="fonctionnement" className="text-2xl font-bold tracking-tight">Comment ça marche</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3">
-          {STEPS.map(({ title, text }, index) => (
-            <li key={title} className="flex gap-4 md:flex-col">
-              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary-soft text-xl font-bold text-primary">{index + 1}</span>
-              <div>
-                <h3 className="text-xl font-semibold">{title}</h3>
-                <p className="mt-1 leading-7">{text}</p>
-              </div>
+        <h2 id="fonctionnement" className="mb-8 text-3xl font-bold tracking-tight">Comment ça marche</h2>
+        <ol className="grid gap-10 md:grid-cols-3 md:gap-6">
+          {STEPS.map(({ photo, title, text }, index) => (
+            <li key={title}>
+              <Photo src={`/photos/${photo}.webp`} sizes="(min-width: 768px) 370px, 100vw" className="aspect-3/2 rounded-modal" />
+              <h3 className="mt-4 text-xl font-bold">{index + 1}. {title}</h3>
+              <p className="mt-1 leading-7">{text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="securite" className="bg-mist">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-[1fr_2fr] lg:py-24">
-          <div>
-            <h2 id="securite" className="text-2xl font-bold tracking-tight">Vous gardez la main</h2>
-            <p className="mt-3 leading-7">Nous ne vérifions pas l’identité des membres. Pour une première rencontre, choisissez un lieu public et prévenez un proche.</p>
-          </div>
-          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-            {SAFETY.map(({ Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <Icon aria-hidden="true" className="mt-0.5 h-6 w-6 text-primary" />
-                <div>
-                  <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 leading-7">{text}</p>
-                </div>
-              </li>
-            ))}
+      <section aria-labelledby="securite" className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 md:grid-cols-2 lg:gap-16 lg:pb-24">
+        <Photo src="/photos/soir.webp" sizes="(min-width: 768px) 550px, 100vw" className="aspect-4/3 rounded-modal" />
+        <div>
+          <h2 id="securite" className="text-3xl font-bold tracking-tight">Vous gardez la main</h2>
+          <ul className="mt-6 flex flex-col gap-5">
+            {SAFETY.map(({ Icon, text }) => <li key={text} className="flex items-center gap-4 text-base"><Icon aria-hidden="true" className="h-6 w-6 text-primary" />{text}</li>)}
           </ul>
+          <p className="mt-6 text-sm leading-6 text-muted">Nous ne vérifions pas l’identité des membres. Pour une première rencontre, choisissez un lieu public et prévenez un proche.</p>
         </div>
       </section>
 
-      <section aria-labelledby="habitants" className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between lg:py-20">
-        <div className="max-w-prose">
-          <h2 id="habitants" className="text-2xl font-bold tracking-tight">Vous ne partez pas ? Faites découvrir votre ville</h2>
-          <p className="mt-3 leading-7">Indiquez vos jours libres : des voyageurs de passage pourront vous proposer un café, une balade ou un musée. C’est bénévole, sans hébergement ni visite payante.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {!user && <Link href="/register" className={PRIMARY}>Devenir habitant bénévole</Link>}
-          <Link href="/aide" className={SECONDARY}>Lire l’aide</Link>
-        </div>
+      <section aria-labelledby="habitants" className="mx-auto max-w-6xl px-4 pb-16 lg:pb-24">
+        <Photo src="/photos/porto.webp" sizes="(min-width: 1152px) 1120px, 100vw" shade="strong" className="min-h-96 flex-col items-start justify-end rounded-modal p-6 text-white sm:p-10">
+          <h2 id="habitants" className="max-w-xl text-3xl font-bold tracking-tight">Vous restez ? Faites découvrir votre ville</h2>
+          <p className="mb-6 mt-2 max-w-xl leading-7">Un café, une balade, un musée : accueillez des voyageurs de passage, bénévolement.</p>
+          <Link href={user ? '/dashboard' : '/register'} className={ON_PHOTO}>{user ? 'Ouvrir mon espace' : 'Devenir habitant bénévole'}</Link>
+        </Photo>
       </section>
       <SiteFooter />
     </div>

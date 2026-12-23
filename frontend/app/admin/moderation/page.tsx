@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { FormError } from '../../../components/AuthShell';
 import MemberShell from '../../../components/MemberShell';
 import Modal from '../../../components/Modal';
-import { CARD, DANGER, LINK, PRIMARY, SECONDARY } from '../../../components/ui';
+import { CARD, CHIP, DANGER, LINK, PRIMARY, SECONDARY } from '../../../components/ui';
 import { useApiData } from '../../../lib/useApiData';
 import { useAdmin } from '../../../lib/useAdmin';
 import { useSubmit } from '../../../lib/useSubmit';
@@ -152,7 +152,7 @@ export default function ModerationPage() {
     <MemberShell user={user} title="Modération">
       <div role="group" aria-label="Signalements affichés" className="flex gap-2">
         {VIEWS.map(({ value, label }) => (
-          <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className="min-h-11 rounded-control border border-muted bg-white px-4 text-sm font-medium hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-accent">{label}</button>
+          <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`${CHIP} aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white`}>{label}</button>
         ))}
       </div>
       <Queue key={status} status={status} />

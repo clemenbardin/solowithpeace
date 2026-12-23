@@ -1,34 +1,26 @@
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
+import { cityPhoto } from '../lib/photos';
 import { countdown, formatStay, type Trip } from '../lib/trips';
-import { StayStrip } from './DayStrip';
+import Photo from './Photo';
+
+const FRAME = 'aspect-4/3 w-full flex-col justify-end rounded-modal p-5 text-white';
+
+function TripCard({ trip }: { trip: Trip }) {
+  const isOver = trip.status === 'completed';
+  const card = (
+    <Photo src={cityPhoto(trip.destination)} sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw" shade="soft" className={FRAME}>
+      {!isOver && <span className="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink">{trip.status === 'ongoing' ? 'En cours' : countdown(trip)}</span>}
+      <span className="text-2xl font-bold [overflow-wrap:anywhere]">{trip.destination}</span>
+      <span className="text-sm">{formatStay(trip)}</span>
+    </Photo>
+  );
+  return isOver ? card : <Link href={`/voyages/${trip.id}`} className="block rounded-modal">{card}</Link>;
+}
 
 export default function TripList({ trips }: { trips: Trip[] }) {
   return (
-    <ul className="divide-y divide-line border-y border-line">
-      {trips.map((trip) => {
-        const isOver = trip.status === 'completed';
-        const content = (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span className="text-xl font-bold [overflow-wrap:anywhere]">{trip.destination}</span>
-                {!isOver && <span className={`text-sm font-semibold ${trip.status === 'ongoing' ? 'text-success' : 'text-primary'}`}>{trip.status === 'ongoing' ? 'En cours' : countdown(trip)}</span>}
-              </span>
-              <span className="mt-0.5 block text-sm text-muted">{formatStay(trip)}</span>
-              {!isOver && <span className="mt-3 block"><StayStrip {...trip} tone="own" /></span>}
-            </span>
-            {!isOver && <ChevronRight aria-hidden="true" className="text-primary" />}
-          </>
-        );
-        return (
-          <li key={trip.id}>
-            {isOver
-              ? <div className="py-4">{content}</div>
-              : <Link href={`/voyages/${trip.id}`} className="flex items-center gap-4 py-5 hover:bg-primary-soft/50">{content}</Link>}
-          </li>
-        );
-      })}
+    <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {trips.map((trip) => <li key={trip.id}><TripCard trip={trip} /></li>)}
     </ul>
   );
 }

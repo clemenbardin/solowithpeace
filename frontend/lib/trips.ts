@@ -23,17 +23,7 @@ export function localToday(now = new Date()) {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
-const LETTERS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
 const DAY_MS = 86_400_000;
-
-export function daysOf(startDate: string, endDate: string) {
-  const start = Date.parse(startDate);
-  const count = Math.max(0, Math.round((Date.parse(endDate) - start) / DAY_MS) + 1);
-  return Array.from({ length: count }, (_, index) => {
-    const date = new Date(start + index * DAY_MS);
-    return { day: date.toISOString().slice(0, 10), letter: LETTERS[date.getUTCDay()], number: date.getUTCDate() };
-  });
-}
 
 export function countdown({ startDate }: Pick<Trip, 'startDate'>, today = localToday()) {
   const days = Math.round((Date.parse(startDate) - Date.parse(today)) / DAY_MS);
