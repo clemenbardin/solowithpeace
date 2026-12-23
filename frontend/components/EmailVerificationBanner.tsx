@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiFetch, errorMessage } from '../lib/api';
+import { LINK } from './ui';
 
 export default function EmailVerificationBanner({ email }: { email: string }) {
   const [status, setStatus] = useState('');
@@ -20,9 +21,9 @@ export default function EmailVerificationBanner({ email }: { email: string }) {
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-primary-soft px-5 py-3">
       <p role="status">{status || <>Confirmez votre adresse <strong>{email}</strong> avec le lien reçu par email.</>}</p>
-      <button type="button" onClick={resend} disabled={sending} className="font-semibold underline underline-offset-2 disabled:opacity-60">Renvoyer le lien</button>
+      <button type="button" onClick={resend} disabled={sending} className={`${LINK} min-h-11 disabled:opacity-60`}>Renvoyer le lien</button>
     </div>
   );
 }

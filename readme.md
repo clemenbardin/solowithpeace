@@ -181,7 +181,7 @@ solowithpeace/
 | Couche | Technologie | Version | Justification |
 |--------|-------------|---------|---------------|
 | **Frontend** | Next.js + React | 16 / 19 | SSR, App Router, TypeScript natif, SEO |
-| **Styling** | Tailwind CSS | 4 | Utilitaire, pas de CSS custom, cohérence UI |
+| **Styling** | Tailwind CSS + Lucide | 4 / 1 | Couleurs, tailles et rayons du CDC définis une fois dans `globals.css` |
 | **Backend** | Express | 5 | Léger, flexible, vaste écosystème |
 | **Runtime** | Node.js (Alpine) | 24 | LTS récent, image Docker minimale |
 | **Base de données** | MongoDB + Mongoose | 7 / 8 | Flexibilité schéma, hébergement Atlas cloud |
@@ -221,6 +221,8 @@ PROXY_SECRET=dev_proxy_secret
 ```
 
 Le frontend utilise un proxy Next.js (`app/api/[...path]/route.ts`) qui redirige `/api/*` vers le backend : aucune variable côté frontend n'est nécessaire en développement. La messagerie se connecte directement au backend, à l'adresse `NEXT_PUBLIC_API_URL` lue au build (`http://localhost:5000` par défaut). Sans `SMTP_URL`, les emails s'affichent dans les logs du backend.
+
+Logs du backend : JSON sur la sortie standard (lisibles en développement). `LOG_LEVEL` règle le niveau (`info` par défaut). `LOG_DIR` ajoute un fichier par jour, gardé 30 jours. Mots de passe, tokens et emails sont masqués.
 
 ---
 
@@ -281,6 +283,7 @@ L'envoi, la saisie et la lecture passent par Socket.IO : voir [docs/architecture
 |---------|----------|------|-------------|
 | `POST` | `/api/blocks/:userId` | Bearer JWT | Blocage immédiat, mutuel et définitif |
 | `POST` | `/api/reports` | Bearer JWT | Signaler (userId, reason, details, matchingId, block) ; 10 par 24 h |
+| `GET` | `/api/reports/mine` | Bearer JWT | Mes signalements : reçu ou examiné, sans la décision |
 | `GET` | `/api/reports?status=` | Admin | File de modération (`pending` ou `closed`) |
 | `GET` | `/api/reports/:id/messages` | Admin | Copie des 20 derniers messages |
 | `PATCH` | `/api/reports/:id` | Admin | Décider : `dismissed`, `warning`, `suspension`, `ban` |
@@ -425,4 +428,6 @@ Husky configure automatiquement un hook `pre-commit` qui exécute ESLint sur les
 | [docs/sre.md](docs/sre.md) | SLO, procédures d'incident, runbooks, métriques clés |
 | [docs/retrospective.md](docs/retrospective.md) | Difficultés rencontrées, améliorations futures, leçons apprises |
 | [docs/moderation.md](docs/moderation.md) | Traitement des signalements |
+| [docs/api/](docs/api/) | API : collection Postman à importer et `openapi.json`, générés par `npm run docs:api` (backend) |
+| [frontend/README.md](frontend/README.md) | Charte graphique, composants, captures de l'aide |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Guide de contribution, conventions |

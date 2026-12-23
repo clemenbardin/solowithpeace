@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch, errorMessage } from '../../lib/api';
 import { AuthShell, FormError, PrimaryButton } from '../../components/AuthShell';
+import { LINK } from '../../components/ui';
 
 // Un clic est demandé : les antivirus de messagerie ouvrent les liens et consommeraient le token à usage unique.
 function VerifyEmail() {
@@ -32,9 +33,9 @@ function VerifyEmail() {
   if (done) {
     return (
       <AuthShell title="Adresse confirmée">
-        <p role="status" className="text-sm text-zinc-700">Merci, votre adresse email est confirmée.</p>
+        <p role="status" className="leading-7">Merci, votre adresse email est confirmée.</p>
         {/* Rechargement complet : le profil en mémoire indique encore une adresse non confirmée. */}
-        <a href="/dashboard" className="mt-6 inline-block text-sm font-semibold underline underline-offset-2">Continuer</a>
+        <a href="/dashboard" className={`${LINK} mt-6 inline-block py-2`}>Continuer</a>
       </AuthShell>
     );
   }
@@ -44,11 +45,11 @@ function VerifyEmail() {
   if (!user) {
     return (
       <AuthShell title="Connectez-vous pour confirmer">
-        <p className="text-sm text-zinc-700">
+        <p className="leading-7">
           Connectez-vous avec le mot de passe choisi à l’inscription, puis rouvrez le lien reçu par email.
           Si vous n’avez pas créé de compte, ignorez cet email.
         </p>
-        <Link href="/login" className="mt-6 inline-block text-sm font-semibold underline underline-offset-2">Se connecter</Link>
+        <Link href="/login" className={`${LINK} mt-6 inline-block py-2`}>Se connecter</Link>
       </AuthShell>
     );
   }
@@ -57,7 +58,7 @@ function VerifyEmail() {
     <AuthShell title="Confirmez votre adresse email" subtitle={`Compte : ${user.email}`}>
       <FormError message={error} />
       <PrimaryButton type="button" onClick={confirm} disabled={sending}>{sending ? 'Confirmation…' : 'Confirmer mon adresse'}</PrimaryButton>
-      {error && <p className="mt-4 text-sm text-zinc-700">Vous pouvez demander un nouveau lien depuis votre <Link href="/dashboard" className="font-semibold underline underline-offset-2">tableau de bord</Link>.</p>}
+      {error && <p className="mt-4 leading-7">Vous pouvez demander un nouveau lien depuis votre <Link href="/dashboard" className={LINK}>tableau de bord</Link>.</p>}
     </AuthShell>
   );
 }

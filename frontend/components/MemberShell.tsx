@@ -3,46 +3,73 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ArrowLeft, CalendarDays, House, LogOut, MapPinned, MessagesSquare, Settings, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { useAuth, type AuthUser } from '../context/AuthContext';
+import Brand from './Brand';
 
 const linksFor = (role: string) => [
-  { href: '/dashboard', label: 'Accueil' },
+  { href: '/dashboard', label: 'Accueil', Icon: House },
   ...(role === 'Admin'
-    ? [{ href: '/admin', label: 'Administration' }, { href: '/admin/moderation', label: 'Modération' }]
-    : [{ href: '/voyages', label: role === 'Local' ? 'Disponibilités' : 'Voyages' }, { href: '/contacts', label: 'Contacts' }]),
-  { href: '/onboarding/etape-1', label: 'Profil' },
-  { href: '/parametres', label: 'Paramètres' },
+    ? [{ href: '/admin/moderation', label: 'Modération', Icon: ShieldCheck }, { href: '/admin/feature-flags', label: 'Fonctions', Icon: SlidersHorizontal }]
+    : [
+      role === 'Local' ? { href: '/voyages', label: 'Disponibilités', Icon: CalendarDays } : { href: '/voyages', label: 'Voyages', Icon: MapPinned },
+      { href: '/contacts', label: 'Contacts', Icon: MessagesSquare },
+    ]),
+  { href: '/parametres', label: 'Paramètres', Icon: Settings },
 ];
 
-export default function MemberShell({ user, title, children }: { user: AuthUser; title: string; children: ReactNode }) {
+type Props = {
+  user: AuthUser;
+  title: string;
+  intro?: ReactNode;
+  back?: { href: string; label: string };
+  children: ReactNode;
+};
+
+export default function MemberShell({ user, title, intro, back, children }: Props) {
   const { logout } = useAuth();
   const pathname = usePathname();
+  const inChat = pathname.startsWith('/chat/');
+  const section = inChat ? '/contacts' : pathname === '/signalements' ? '/parametres' : pathname;
+  const isCurrent = (href: string) => section === href || section.startsWith(`${href}/`);
 
   return (
-    <div className="min-h-screen bg-[#F6F1E6] text-zinc-900 font-sans">
-      <header className="border-b border-zinc-200">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-black">SW</span>
-            <span className="text-sm font-semibold tracking-tight">SoloWithPeace</span>
-          </Link>
-          <button type="button" onClick={logout} className="px-2 py-2 text-sm font-semibold hover:underline underline-offset-4 sm:order-last">Déconnexion</button>
-          <nav aria-label="Espace membre" className="flex w-full gap-1 overflow-x-auto sm:w-auto">
-            {linksFor(user.role).map(({ href, label }) => (
+    <div className="min-h-dvh">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-6 px-4 py-2">
+          <Brand />
+          {/* Une seule navigation : barre d'onglets en bas sur mobile, dans l'en-tête ensuite. La conversation garde toute la hauteur. */}
+          <nav
+            aria-label="Espace membre"
+            className={`fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:static md:ml-auto md:gap-1 md:border-0 md:pb-0 ${inChat ? 'max-md:hidden' : ''}`}
+          >
+            {linksFor(user.role).map(({ href, label, Icon }) => (
               <Link
                 key={href}
                 href={href}
-                aria-current={pathname === href ? 'page' : undefined}
-                className="shrink-0 rounded-full px-2.5 py-2 text-sm sm:px-3 font-semibold transition-colors hover:bg-white aria-[current=page]:bg-zinc-900 aria-[current=page]:text-white"
+                aria-current={isCurrent(href) ? 'page' : undefined}
+                className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 border-t-2 border-transparent text-xs font-medium text-ink hover:text-primary aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-primary md:min-h-11 md:flex-row md:gap-2 md:border-t-0 md:border-b-2 md:px-3 md:text-sm"
               >
+                <Icon aria-hidden="true" />
                 {label}
               </Link>
             ))}
           </nav>
+          <button type="button" onClick={logout} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:text-primary">
+            <LogOut aria-hidden="true" />Déconnexion
+          </button>
         </div>
       </header>
-      <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-8 sm:py-12">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
+      <main className={`mx-auto flex max-w-5xl flex-col gap-8 px-4 pt-6 sm:pt-10 ${inChat ? 'pb-0' : 'pb-28 md:pb-16'}`}>
+        <div>
+          {back && (
+            <Link href={back.href} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline underline-offset-4">
+              <ArrowLeft aria-hidden="true" />{back.label}
+            </Link>
+          )}
+          <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{title}</h1>
+          {intro && <div className="mt-2 max-w-prose text-base leading-6">{intro}</div>}
+        </div>
         {children}
       </main>
     </div>

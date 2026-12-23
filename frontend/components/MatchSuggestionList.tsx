@@ -6,7 +6,9 @@ import { apiFetch, errorMessage } from '../lib/api';
 import type { Match } from '../lib/matches';
 import { useApiData } from '../lib/useApiData';
 import { FormError } from './AuthShell';
+import { WeekStrip } from './DayStrip';
 import ProfileCard from './ProfileCard';
+import { LINK, PRIMARY } from './ui';
 
 const FILTERS = [
   { value: 'all', label: 'Tous' },
@@ -25,8 +27,8 @@ function ContactAction({ match, tripId, onChange }: { match: Match; tripId: stri
     const { status, direction } = match.contact;
     const label = status === 'accepted' ? 'Contact accepté' : direction === 'sent' ? 'Demande envoyée' : 'Vous a envoyé une demande';
     return (
-      <p className="text-sm font-semibold">
-        {label}. <Link href="/contacts" className="underline underline-offset-4">Voir mes contacts</Link>
+      <p className="font-semibold">
+        {label}. <Link href="/contacts" className={LINK}>Voir mes contacts</Link>
       </p>
     );
   }
@@ -53,7 +55,7 @@ function ContactAction({ match, tripId, onChange }: { match: Match; tripId: stri
         onClick={ask}
         disabled={sending}
         aria-label={`Demander un contact à ${match.person.firstName}`}
-        className="h-11 rounded-full bg-zinc-900 px-6 text-sm font-bold text-white transition hover:bg-zinc-800 disabled:opacity-60"
+        className={PRIMARY}
       >
         {sending ? 'Envoi…' : 'Demander un contact'}
       </button>
@@ -70,14 +72,14 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
 
   return (
     <section aria-labelledby="suggestions">
-      <h2 id="suggestions" className="text-xl font-bold">Personnes compatibles</h2>
-      <p className="mt-1 text-sm text-zinc-600">Ce ne sont que des suggestions : personne n’est contacté sans une demande de votre part, et chacun est libre de refuser. Votre demande lui indique vos jours communs.</p>
+      <h2 id="suggestions" className="text-2xl font-bold tracking-tight">Personnes compatibles</h2>
+      <p className="mt-2 max-w-prose leading-7">Personne n’est contacté sans une demande de votre part, et chacun est libre de refuser. Votre demande indique vos jours en commun.</p>
       <div className="mt-5 flex flex-col gap-4">
         <FormError message={error} />
-        {!matches && !error && <p className="text-zinc-600">Recherche en cours…</p>}
+        {!matches && !error && <p className="text-muted">Recherche en cours…</p>}
         {matches?.length === 0 && (
-          <p className="text-zinc-700">
-            Personne pour l’instant. De nouveaux profils peuvent apparaître d’ici votre départ : revenez voir, ou <Link href="/onboarding/etape-2" className="font-semibold underline underline-offset-4">ajoutez des centres d’intérêt</Link>.
+          <p className="max-w-prose leading-7">
+            Personne pour l’instant. De nouveaux profils peuvent apparaître d’ici votre départ : revenez voir, ou <Link href="/onboarding/etape-2" className={LINK}>ajoutez des centres d’intérêt</Link>.
           </p>
         )}
         {hasBothTypes && (
@@ -88,7 +90,7 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className="rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white"
+                className="min-h-11 rounded-control border border-muted bg-white px-4 text-sm font-medium hover:bg-primary-soft aria-pressed:border-ink aria-pressed:bg-accent"
               >
                 {label}
               </button>
@@ -96,7 +98,7 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
           </div>
         )}
         {visible.map((match) => (
-          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} sharedInterests={match.sharedInterests} onBlocked={reload}>
+          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} strip={match.weekdays && <WeekStrip weekdays={match.weekdays} />} sharedInterests={match.sharedInterests} onBlocked={reload}>
             <ContactAction match={match} tripId={tripId} onChange={reload} />
           </ProfileCard>
         ))}

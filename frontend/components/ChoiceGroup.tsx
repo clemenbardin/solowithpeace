@@ -16,13 +16,13 @@ export default function ChoiceGroup({ legend, hint, name, options, selected, onC
 
   return (
     <fieldset>
-      <legend className="text-sm font-semibold">{legend}</legend>
-      {hint && <p className="mt-0.5 text-xs text-zinc-600">{hint}</p>}
+      <legend className="font-semibold">{legend}</legend>
+      {hint && <p className="mt-0.5 text-sm text-muted">{hint}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => (
           <label
             key={option}
-            className="cursor-pointer rounded-full border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium transition hover:border-zinc-500 has-checked:border-zinc-900 has-checked:bg-zinc-900 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-zinc-900"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-control border border-muted bg-white px-4 text-sm font-medium transition-colors hover:bg-primary-soft has-checked:border-ink has-checked:bg-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
           >
             <input
               type={multiple ? 'checkbox' : 'radio'}

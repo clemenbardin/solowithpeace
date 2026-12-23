@@ -11,7 +11,6 @@ const customConfig = {
     '^@/(.*)$': '<rootDir>/$1',
   },
   // Modules critiques (CDC §13) : ajouter ici chaque nouveau module (matching, chat, RGPD…).
-  // Les pages catalogue/admin, appelées à être remplacées, ne sont pas mesurées.
   collectCoverageFrom: [
     'context/**/*.{js,jsx,ts,tsx}',
     'lib/**/*.ts',
@@ -20,7 +19,8 @@ const customConfig = {
     'app/contacts/**/*.tsx',
     'app/chat/**/*.tsx',
     'app/parametres/**/*.tsx',
-    'app/admin/moderation/**/*.tsx',
+    'app/admin/**/*.tsx',
+    'app/signalements/**/*.tsx',
     'app/onboarding/**/*.tsx',
     'app/mot-de-passe-oublie/**/*.tsx',
     'app/reinitialisation/**/*.tsx',

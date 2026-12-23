@@ -5,8 +5,8 @@ import { LoginPage } from '../pageObjects/LoginPage';
 // CDC §5.3 : WCAG 2.1 AA.
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const PAGES = {
-  visiteur: { login: null, paths: ['/', '/login', '/register', '/mot-de-passe-oublie', '/confidentialite', '/mentions-legales'] },
-  voyageuse: { login: ['lea@example.com', 'lea123'], paths: ['/dashboard', '/voyages', '/contacts', '/parametres', '/onboarding/etape-2'] },
+  visiteur: { login: null, paths: ['/', '/login', '/register', '/mot-de-passe-oublie', '/confidentialite', '/mentions-legales', '/aide', '/maintenance'] },
+  voyageuse: { login: ['lea@example.com', 'lea123'], paths: ['/dashboard', '/voyages', '/contacts', '/parametres', '/signalements', '/onboarding/etape-2'] },
   administrateur: { login: ['admin@admin.com', 'admin'], paths: ['/dashboard', '/admin', '/admin/moderation', '/admin/feature-flags'] },
 };
 

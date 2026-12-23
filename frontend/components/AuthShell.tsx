@@ -1,24 +1,25 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import Link from 'next/link';
+'use client';
 
+import { useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { CircleAlert } from 'lucide-react';
+import Brand from './Brand';
+import OverlapCalendar from './OverlapCalendar';
+import { FIELD, LINK, PRIMARY } from './ui';
+
+// Formulaires hors espace membre : la saisie à gauche, l'idée du produit à droite sur grand écran.
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#F6F1E6] text-zinc-900 font-sans flex flex-col">
-      <header className="border-b border-zinc-200">
-        <div className="mx-auto flex max-w-6xl items-center px-4 py-3">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-black">SW</span>
-            <span className="text-sm font-semibold tracking-tight">SoloWithPeace</span>
-          </Link>
-        </div>
-      </header>
-      <main className="flex flex-1 items-center justify-center px-4 py-12">
-        <div className="w-full max-w-lg rounded-3xl border border-zinc-200 bg-white/80 p-8 shadow-sm">
-          <h1 className="text-2xl font-extrabold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-zinc-600">{subtitle}</p>}
-          <div className="mt-6">{children}</div>
-        </div>
-      </main>
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <div className="flex flex-col px-4 sm:px-8">
+        <header className="py-2"><Brand /></header>
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-2 text-base leading-6 text-muted">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+        </main>
+      </div>
+      <aside aria-label="Présentation" className="hidden items-center bg-primary px-12 lg:flex xl:px-16"><OverlapCalendar /></aside>
     </div>
   );
 }
@@ -26,45 +27,54 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 export function FormError({ message }: { message: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{message}</p>
+    <p role="alert" className="mb-5 flex items-start gap-2 rounded-control bg-danger-soft px-4 py-3 text-sm leading-5 text-danger">
+      <CircleAlert aria-hidden="true" /><span>{message}</span>
+    </p>
   );
 }
 
-export function TextField({ id, label, ...input }: ComponentPropsWithoutRef<'input'> & { id: string; label: string }) {
+export function TextField({ id, label, hint, ...input }: ComponentPropsWithoutRef<'input'> & { id: string; label: string; hint?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-semibold text-zinc-600 uppercase tracking-wide">{label}</label>
-      <input
-        id={id}
-        className="w-full rounded-xl border border-zinc-200 bg-[#F6F1E6]/60 px-4 py-3 text-sm placeholder-zinc-500 outline-none transition focus:border-zinc-500 focus:ring-2 focus:ring-zinc-300"
-        {...input}
-      />
+      <label htmlFor={id} className="text-sm font-semibold">{label}</label>
+      <input id={id} aria-describedby={hint && `${id}-hint`} className={FIELD} {...input} />
+      {hint && <p id={`${id}-hint`} className="text-sm text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+export function PasswordField(props: Omit<ComponentPropsWithoutRef<typeof TextField>, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <TextField {...props} type={visible ? 'text' : 'password'} />
+      <label className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="h-5 w-5 accent-primary" />
+        Afficher la saisie
+      </label>
+    </div>
+  );
+}
+
+export function OrDivider() {
+  return (
+    <div className="my-6 flex items-center gap-3 text-sm text-muted">
+      <span className="h-px flex-1 bg-line" />ou<span className="h-px flex-1 bg-line" />
     </div>
   );
 }
 
 export function PrimaryButton(props: ComponentPropsWithoutRef<'button'>) {
-  return (
-    <button
-      className="inline-flex h-12 w-full items-center justify-center rounded-full bg-zinc-900 px-6 text-sm font-bold text-white transition hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-60"
-      {...props}
-    />
-  );
+  return <button className={`${PRIMARY} w-full`} {...props} />;
 }
 
 export function ConsentCheckbox({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex items-start gap-3 text-sm text-zinc-700">
-      <input
-        id="consent"
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 h-5 w-5 shrink-0 accent-zinc-900"
-      />
+    <label className="flex items-start gap-3 text-sm leading-6">
+      <input id="consent" type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
       <span>
         J’accepte que mes données soient utilisées comme décrit dans la{' '}
-        <Link href="/confidentialite" target="_blank" className="font-semibold underline underline-offset-2">politique de confidentialité</Link>.
+        <Link href="/confidentialite" target="_blank" className={LINK}>politique de confidentialité</Link>.
       </span>
     </label>
   );

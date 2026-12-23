@@ -48,14 +48,14 @@ export default function AvailabilityForm({ local }: { local: AuthUser['local'] }
         onChange={(days) => setWeekdays(WEEKDAYS.filter((day) => days.includes(day)))}
       />
       <label className="flex items-start gap-3">
-        <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-zinc-900" />
+        <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
         <span>
-          <span className="block text-sm font-semibold">Me proposer aux voyageurs</span>
-          <span className="block text-sm text-zinc-600">Décochez pour faire une pause, sans supprimer votre compte.</span>
+          <span className="block font-semibold">Me proposer aux voyageurs</span>
+          <span className="block text-sm text-muted">Décochez pour faire une pause, sans supprimer votre compte.</span>
         </span>
       </label>
       <PrimaryButton type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</PrimaryButton>
-      <p role="status" className="text-center text-sm font-semibold text-emerald-800">{saved && 'Vos disponibilités sont enregistrées.'}</p>
+      <p role="status" className="text-sm font-semibold text-success">{saved && 'Vos disponibilités sont enregistrées.'}</p>
     </form>
   );
 }

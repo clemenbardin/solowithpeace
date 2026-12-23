@@ -7,6 +7,7 @@ import { useAuth, type AuthUser, type ProfileUpdate } from '../context/AuthConte
 import { ACTIVITY_TYPES, GROUP_SIZES, INTERESTS, TIME_SLOTS } from '../lib/profile';
 import ChoiceGroup from './ChoiceGroup';
 import { ConsentCheckbox, FormError, PrimaryButton } from './AuthShell';
+import { FIELD, SECONDARY } from './ui';
 
 export const STEPS = [
   { title: 'Comment participez-vous ?', subtitle: 'Vous pourrez changer plus tard.' },
@@ -69,8 +70,8 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
 
   return (
     <form onSubmit={handleSubmit}>
-      <p className="text-xs font-semibold text-zinc-600">Étape {step} sur {STEPS.length}</p>
-      <progress value={step} max={STEPS.length} aria-label="Progression" className="mb-6 mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-zinc-200 [&::-moz-progress-bar]:bg-zinc-900 [&::-webkit-progress-bar]:bg-zinc-200 [&::-webkit-progress-value]:bg-zinc-900" />
+      <p className="text-sm font-semibold">Étape {step} sur {STEPS.length}</p>
+      <progress value={step} max={STEPS.length} aria-label="Progression" className="mb-6 mt-2 h-1.5 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent" />
       <FormError message={error} />
 
       <div className="flex flex-col gap-6">
@@ -78,11 +79,11 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
           <fieldset className="flex flex-col gap-3">
             <legend className="sr-only">Votre rôle</legend>
             {ROLES.map(({ value, title, description }) => (
-              <label key={value} className="flex cursor-pointer gap-3 rounded-2xl border border-zinc-300 bg-white p-4 has-checked:border-zinc-900 has-checked:ring-1 has-checked:ring-zinc-900">
-                <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="mt-0.5 h-5 w-5 shrink-0 accent-zinc-900" />
+              <label key={value} className="flex cursor-pointer gap-3 rounded-card border border-muted bg-white p-4 hover:bg-primary-soft has-checked:border-ink has-checked:bg-accent-soft">
+                <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
                 <span>
                   <span className="block font-semibold">{title}</span>
-                  <span className="mt-0.5 block text-sm text-zinc-600">{description}</span>
+                  <span className="mt-0.5 block leading-6">{description}</span>
                 </span>
               </label>
             ))}
@@ -104,7 +105,7 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
         {step === 4 && (
           <>
             <div>
-              <label htmlFor="bio" className="text-sm font-semibold">Votre bio <span className="font-normal text-zinc-600">(facultatif)</span></label>
+              <label htmlFor="bio" className="text-sm font-semibold">Votre bio <span className="font-normal text-muted">(facultatif)</span></label>
               <textarea
                 id="bio"
                 rows={4}
@@ -112,9 +113,9 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 aria-describedby="bio-hint"
-                className="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-sm outline-none focus:border-zinc-500 focus:ring-2 focus:ring-zinc-300"
+                className={`${FIELD} mt-2`}
               />
-              <p id="bio-hint" className="mt-1 text-xs text-zinc-600">{bio.length}/500. Les membres compatibles peuvent la lire : n’y mettez ni adresse, ni téléphone.</p>
+              <p id="bio-hint" className="mt-1 text-sm text-muted">{bio.length}/500. Les membres compatibles peuvent la lire : n’y mettez ni adresse, ni téléphone.</p>
             </div>
             {needsConsent && <ConsentCheckbox checked={consent} onChange={setConsent} />}
           </>
@@ -123,7 +124,7 @@ export default function OnboardingForm({ user, step }: { user: AuthUser; step: n
 
       <div className="mt-8 flex items-center gap-4">
         {step > 1 && (
-          <Link href={`/onboarding/etape-${step - 1}`} className="shrink-0 px-2 py-3 text-sm font-semibold underline-offset-2 hover:underline">Retour</Link>
+          <Link href={`/onboarding/etape-${step - 1}`} className={`${SECONDARY} shrink-0`}>Retour</Link>
         )}
         <PrimaryButton type="submit" disabled={saving}>{saving ? 'Enregistrement…' : isLast ? 'Terminer' : 'Continuer'}</PrimaryButton>
       </div>

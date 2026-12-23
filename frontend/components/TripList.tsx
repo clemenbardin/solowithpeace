@@ -1,25 +1,31 @@
 import Link from 'next/link';
-import { formatStay, type Trip } from '../lib/trips';
+import { ChevronRight } from 'lucide-react';
+import { countdown, formatStay, type Trip } from '../lib/trips';
+import { StayStrip } from './DayStrip';
 
 export default function TripList({ trips }: { trips: Trip[] }) {
   return (
-    <ul className="divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white/80">
+    <ul className="divide-y divide-line border-y border-line">
       {trips.map((trip) => {
+        const isOver = trip.status === 'completed';
         const content = (
           <>
-            <span className="min-w-0">
-              <span className="block truncate font-bold">{trip.destination}</span>
-              <span className="mt-0.5 block text-sm text-zinc-600">{formatStay(trip)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <span className="text-xl font-bold [overflow-wrap:anywhere]">{trip.destination}</span>
+                {!isOver && <span className={`text-sm font-semibold ${trip.status === 'ongoing' ? 'text-success' : 'text-primary'}`}>{trip.status === 'ongoing' ? 'En cours' : countdown(trip)}</span>}
+              </span>
+              <span className="mt-0.5 block text-sm text-muted">{formatStay(trip)}</span>
+              {!isOver && <span className="mt-3 block"><StayStrip {...trip} tone="own" /></span>}
             </span>
-            {trip.status === 'ongoing' && <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-900">En cours</span>}
+            {!isOver && <ChevronRight aria-hidden="true" className="text-primary" />}
           </>
         );
-        const layout = 'flex items-center justify-between gap-4 px-5 py-4';
         return (
           <li key={trip.id}>
-            {trip.status === 'completed'
-              ? <div className={layout}>{content}</div>
-              : <Link href={`/voyages/${trip.id}`} className={`${layout} hover:bg-white`}>{content}</Link>}
+            {isOver
+              ? <div className="py-4">{content}</div>
+              : <Link href={`/voyages/${trip.id}`} className="flex items-center gap-4 py-5 hover:bg-primary-soft/50">{content}</Link>}
           </li>
         );
       })}

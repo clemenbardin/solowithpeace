@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { OrDivider } from './AuthShell';
 
 declare global {
   interface Window {
@@ -83,7 +84,7 @@ export default function GoogleSignInButton({
         theme: 'outline',
         size: 'large',
         text: 'signin_with',
-        shape: 'pill',
+        shape: 'rectangular',
         width: 320,
       });
       setReady(true);
@@ -116,20 +117,22 @@ export default function GoogleSignInButton({
   }, [clientId, disabled]);
 
   if (!clientId) {
+    if (process.env.NODE_ENV === 'production') return null; // message destiné aux développeurs
     return (
-      <p className="text-center text-xs text-zinc-600">
+      <p className="mt-6 text-sm text-muted">
         Connexion Google non configurée (NEXT_PUBLIC_GOOGLE_CLIENT_ID).
       </p>
     );
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-2">
+    <>
+      <OrDivider />
       <div
         ref={buttonRef}
         className={`flex min-h-10 w-full items-center justify-center ${disabled ? 'pointer-events-none opacity-60' : ''}`}
         aria-busy={!ready}
       />
-    </div>
+    </>
   );
 }

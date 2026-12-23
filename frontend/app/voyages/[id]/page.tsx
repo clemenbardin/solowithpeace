@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
+import { StayStrip } from '../../../components/DayStrip';
 import MatchSuggestionList from '../../../components/MatchSuggestionList';
 import MemberShell from '../../../components/MemberShell';
 import TripForm from '../../../components/TripForm';
+import { CARD, DANGER, SECONDARY } from '../../../components/ui';
 import { apiFetch, errorMessage } from '../../../lib/api';
 import { formatStay, type Trip } from '../../../lib/trips';
 import { useMember } from '../../../lib/useMember';
@@ -48,29 +50,28 @@ export default function TripPage() {
   if (!user) return null;
 
   return (
-    <MemberShell user={user} title={trip ? trip.destination : error ? 'Voyage indisponible' : 'Chargement…'}>
+    <MemberShell user={user} title={trip ? trip.destination : error ? 'Voyage indisponible' : 'Chargement…'} intro={trip && formatStay(trip)} back={{ href: '/voyages', label: 'Mes voyages' }}>
       <FormError message={error} />
-      {trip && <p className="-mt-6 text-zinc-700">{formatStay(trip)}</p>}
+      {trip && <div className="-mt-4"><StayStrip {...trip} tone="own" /></div>}
       {trip && trip.status !== 'completed' && (
         <>
           {user.role === 'Voyageur' && <MatchSuggestionList tripId={trip.id} />}
-          <details className="rounded-3xl border border-zinc-200 bg-white/80 p-6 sm:p-8">
-            <summary className="cursor-pointer text-lg font-bold">Modifier la ville ou les dates</summary>
-            <p className="mb-5 mt-2 text-sm text-zinc-600">Les demandes en attente qui ne correspondent plus seront retirées.</p>
+          <details className={`${CARD} max-w-2xl`}>
+            <summary className="cursor-pointer text-xl font-bold">Modifier la ville ou les dates</summary>
+            <p className="mb-5 mt-2 text-sm text-muted">Les demandes en attente qui ne correspondent plus seront retirées.</p>
             <TripForm trip={trip} onSaved={() => router.push('/voyages')} />
           </details>
         </>
       )}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
-        <Link href="/voyages" className="py-2 underline underline-offset-4">Retour à mes voyages</Link>
-        {trip && !confirming && (
-          <button type="button" onClick={() => setConfirming(true)} className="py-2 text-rose-800 underline underline-offset-4">Supprimer ce voyage</button>
+          {trip && !confirming && (
+          <button type="button" onClick={() => setConfirming(true)} className="inline-flex min-h-11 items-center gap-2 text-danger hover:underline underline-offset-4"><Trash2 aria-hidden="true" />Supprimer ce voyage</button>
         )}
         {trip && confirming && (
           <div role="group" aria-label="Confirmer la suppression" className="flex flex-wrap items-center gap-3">
             <span>Supprimer définitivement ? Les contacts et conversations liés à ce voyage seront effacés, chez vous comme chez vos contacts.</span>
-            <button type="button" autoFocus onClick={() => setConfirming(false)} className="rounded-full border border-zinc-300 bg-white px-4 py-2">Annuler</button>
-            <button type="button" onClick={remove} disabled={deleting} className="rounded-full bg-rose-800 px-4 py-2 text-white hover:bg-rose-900 disabled:opacity-60">Supprimer</button>
+            <button type="button" autoFocus onClick={() => setConfirming(false)} className={SECONDARY}>Annuler</button>
+            <button type="button" onClick={remove} disabled={deleting} className={DANGER}>Supprimer</button>
           </div>
         )}
       </div>

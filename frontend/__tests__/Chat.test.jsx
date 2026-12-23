@@ -34,7 +34,7 @@ it('affiche l’historique, reçoit en direct et marque comme lu', async () => {
   const { unmount } = render(<ChatPage />);
   expect(await screen.findByRole('heading', { name: 'Amina' })).toBeInTheDocument();
   expect(screen.getByText('Lyon, du 12 juin au 14 juin 2099')).toBeInTheDocument();
-  expect(screen.getByText(/· Lu/)).toBeInTheDocument();
+  expect(screen.getByText('Lu')).toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Connexion à la messagerie…');
 
   await receive('connect');
@@ -76,7 +76,7 @@ it('envoie avec Entrée, puis affiche la lecture', async () => {
   expect(socket.emitWithAck).toHaveBeenCalledWith('message', { matchingId: 'm1', text: 'Un café ?', clientId: expect.any(String) });
   expect(socket.volatile.emit).toHaveBeenCalledTimes(1); // une seule notification de saisie toutes les 2 s
   await receive('read', { matchingId: 'm1', readAt: '2099-06-01T12:00:00Z' });
-  expect(screen.getAllByText(/· Lu/)).toHaveLength(1);
+  expect(screen.getAllByText('Lu')).toHaveLength(1);
 });
 
 it('garde le texte et le même identifiant après un échec', async () => {

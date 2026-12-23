@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import Link from 'next/link';
+import { SendHorizontal } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
 import ChatBubble from '../../../components/ChatBubble';
 import MemberShell from '../../../components/MemberShell';
 import SafetyActions from '../../../components/SafetyActions';
+import { FIELD, PRIMARY, SECONDARY } from '../../../components/ui';
 import { whereAndWhen } from '../../../lib/matches';
 import { useConversation } from '../../../lib/useConversation';
 import { useMember } from '../../../lib/useMember';
@@ -38,7 +39,7 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => Promise<stri
   };
 
   return (
-    <form onSubmit={submit} className="sticky bottom-0 -mx-4 border-t border-zinc-200 bg-[#F6F1E6] px-4 py-3">
+    <form onSubmit={submit} className="sticky bottom-0 -mx-4 border-t border-line bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <FormError message={error} />
       <div className="flex items-end gap-2">
         <label htmlFor="message" className="sr-only">Votre message</label>
@@ -52,10 +53,10 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => Promise<stri
           onChange={(event) => { setText(event.target.value); onTyping(); }}
           onKeyDown={sendOnEnter}
           placeholder="Votre message"
-          className="min-w-0 flex-1 resize-none rounded-2xl border border-zinc-300 bg-white px-4 py-2.5 leading-6 placeholder:text-zinc-500"
+          className={`${FIELD} min-w-0 flex-1 resize-none leading-6`}
         />
-        <button type="submit" disabled={sending || !text.trim()} className="h-11 rounded-full bg-zinc-900 px-5 text-sm font-bold text-white transition hover:bg-zinc-800 disabled:opacity-60">
-          Envoyer
+        <button type="submit" disabled={sending || !text.trim()} className={PRIMARY}>
+          <SendHorizontal aria-hidden="true" />Envoyer
         </button>
       </div>
     </form>
@@ -82,13 +83,14 @@ export default function ChatPage() {
   const lastRead = messages.findLast(({ senderId, readAt }) => senderId !== person?.id && readAt)?.id;
 
   return (
-    <MemberShell user={user} title={person?.firstName ?? (error ? 'Conversation indisponible' : 'Chargement…')}>
-      <div className="-mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        {contact && <p className="text-zinc-700">{whereAndWhen(contact)}</p>}
-        <Link href="/contacts" className="py-1 text-sm font-semibold underline underline-offset-4">Tous mes contacts</Link>
-      </div>
+    <MemberShell
+      user={user}
+      title={person?.firstName ?? (error ? 'Conversation indisponible' : 'Chargement…')}
+      intro={contact && whereAndWhen(contact)}
+      back={{ href: '/contacts', label: 'Tous mes contacts' }}
+    >
       {person && (
-        <div className="-mt-6">
+        <div className="-mt-7 border-b border-line pb-1">
           <SafetyActions person={person} matchingId={matchId} onBlocked={() => router.replace('/contacts')} />
         </div>
       )}
@@ -96,12 +98,12 @@ export default function ChatPage() {
       {contact && person && (
         <>
           {page.hasMore && (
-            <button type="button" onClick={loadOlder} className="self-center rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold">
+            <button type="button" onClick={loadOlder} className={`${SECONDARY} self-center`}>
               Messages précédents
             </button>
           )}
           {!messages.length && (
-            <p className="text-zinc-700">
+            <p className="max-w-prose leading-7">
               Présentez-vous et proposez un moment. Pour une première rencontre, préférez un lieu public et prévenez un proche.
             </p>
           )}
@@ -110,7 +112,7 @@ export default function ChatPage() {
               <ChatBubble key={message.id} message={message} author={message.senderId === person.id ? person.firstName : null} showRead={message.id === lastRead} />
             ))}
           </ul>
-          <p role="status" className="min-h-5 text-sm text-zinc-600">
+          <p role="status" className="min-h-5 text-sm text-muted">
             {!connected ? 'Connexion à la messagerie…' : typing ? `${person.firstName} écrit…` : ''}
           </p>
           <div ref={end} className="-mt-8 scroll-mb-32" />

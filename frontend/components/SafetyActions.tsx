@@ -1,13 +1,16 @@
 'use client';
 
 import { useId, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { Ban, Flag } from 'lucide-react';
 import type { Person } from '../lib/matches';
 import { OTHER_REASON, REPORT_REASONS } from '../lib/moderation';
 import { useSubmit } from '../lib/useSubmit';
 import { FormError } from './AuthShell';
-import Modal, { PRIMARY, SECONDARY } from './Modal';
+import Modal from './Modal';
+import { DANGER, FIELD, LINK, PRIMARY, SECONDARY } from './ui';
 
-const LINK = 'min-h-11 text-sm font-semibold text-zinc-700 underline underline-offset-4 hover:text-zinc-900';
+const ACTION = 'inline-flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4';
 
 function BlockForm({ person, onDone, close }: { person: Person; onDone: () => void; close: () => void }) {
   const { error, sending, submit } = useSubmit(`/api/blocks/${encodeURIComponent(person.id)}`);
@@ -20,13 +23,13 @@ function BlockForm({ person, onDone, close }: { person: Person; onDone: () => vo
 
   return (
     <>
-      <p className="mb-5 text-sm leading-6 text-zinc-700">
+      <p className="mb-5 leading-6">
         Vous ne verrez plus {person.firstName}, qui ne vous verra plus non plus. Si vous avez une conversation, elle sera fermée pour vous deux. Ce choix est définitif.
       </p>
       <FormError message={error} />
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={close} className={SECONDARY}>Annuler</button>
-        <button type="button" onClick={block} disabled={sending} className={PRIMARY}>{sending ? 'Blocage…' : 'Bloquer'}</button>
+        <button type="button" onClick={block} disabled={sending} className={DANGER}>{sending ? 'Blocage…' : 'Bloquer'}</button>
       </div>
     </>
   );
@@ -51,8 +54,8 @@ function ReportForm({ person, matchingId, onBlocked, close }: { person: Person; 
   if (sent) {
     return (
       <>
-        <p role="status" className="mb-5 text-sm leading-6 text-zinc-700">
-          Merci, votre signalement est enregistré. Nous ne prévenons pas {person.firstName}.{block && ' Le blocage est actif.'}
+        <p role="status" className="mb-5 leading-6">
+          Merci, votre signalement est enregistré. Nous ne prévenons pas {person.firstName}.{block && ' Le blocage est actif.'} Suivez son examen dans <Link href="/signalements" className={LINK}>Mes signalements</Link>.
         </p>
         <button type="button" autoFocus onClick={close} className={PRIMARY}>Fermer</button>
       </>
@@ -61,12 +64,12 @@ function ReportForm({ person, matchingId, onBlocked, close }: { person: Person; 
 
   return (
     <form onSubmit={report} className="flex flex-col gap-5">
-      <p className="text-sm leading-6 text-zinc-700">En cas de danger immédiat, appelez le 112.</p>
+      <p className="leading-6">En cas de danger immédiat, appelez le 112.</p>
       <fieldset className="flex flex-col">
         <legend className="mb-1 text-sm font-semibold">Que s’est-il passé ?</legend>
         {REPORT_REASONS.map((value) => (
           <label key={value} className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="radio" name="reason" required value={value} checked={reason === value} onChange={() => setReason(value)} className="h-5 w-5 accent-zinc-900" />
+            <input type="radio" name="reason" required value={value} checked={reason === value} onChange={() => setReason(value)} className="h-5 w-5 accent-primary" />
             {value}
           </label>
         ))}
@@ -80,11 +83,11 @@ function ReportForm({ person, matchingId, onBlocked, close }: { person: Person; 
           required={reason === OTHER_REASON}
           value={details}
           onChange={(event) => setDetails(event.target.value)}
-          className="mt-1 w-full rounded-xl border border-zinc-300 px-4 py-2.5 leading-6"
+          className={`${FIELD} mt-1`}
         />
       </div>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" checked={block} onChange={(event) => setBlock(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-zinc-900" />
+        <input type="checkbox" checked={block} onChange={(event) => setBlock(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
         Bloquer aussi {person.firstName}, définitivement
       </label>
       <div>
@@ -112,9 +115,9 @@ export default function SafetyActions({ person, matchingId, onBlocked }: { perso
   };
 
   return (
-    <div className="flex flex-wrap gap-x-5">
-      <button type="button" onClick={() => setOpen('report')} aria-label={`Signaler ${person.firstName}`} className={LINK}>Signaler</button>
-      <button type="button" onClick={() => setOpen('block')} aria-label={`Bloquer ${person.firstName}`} className={LINK}>Bloquer</button>
+    <div className="flex flex-wrap gap-x-6">
+      <button type="button" onClick={() => setOpen('report')} aria-label={`Signaler ${person.firstName}`} className={`${ACTION} text-danger`}><Flag aria-hidden="true" />Signaler</button>
+      <button type="button" onClick={() => setOpen('block')} aria-label={`Bloquer ${person.firstName}`} className={ACTION}><Ban aria-hidden="true" />Bloquer</button>
       {open === 'report' && (
         <Modal dialog={dialog} title={`Signaler ${person.firstName}`} onClose={handleClose}>
           <ReportForm person={person} matchingId={matchingId} onBlocked={markBlocked} close={close} />

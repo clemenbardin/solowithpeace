@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import { AuthShell } from '../../components/AuthShell';
+import DocPage from '../../components/DocPage';
 
-export const metadata: Metadata = { title: 'Politique de confidentialité — SoloWithPeace' };
+export const metadata: Metadata = { title: 'Politique de confidentialité, SoloWithPeace' };
 
 const SECTIONS = [
   ['Données collectées', 'Votre nom, votre adresse email, votre rôle, vos centres d’intérêt, vos préférences de rencontre, la bio que vous écrivez, les messages que vous échangez, vos voyages (ville et dates) ou, si vous êtes sur place, votre ville et vos jours disponibles. Votre mot de passe est conservé uniquement sous forme hachée.'],
@@ -16,15 +16,10 @@ const SECTIONS = [
 
 export default function PrivacyPage() {
   return (
-    <AuthShell title="Politique de confidentialité" subtitle="Version provisoire, à faire valider juridiquement avant l’ouverture au public.">
-      <div className="flex flex-col gap-5">
-        {SECTIONS.map(([title, body]) => (
-          <section key={title}>
-            <h2 className="font-semibold">{title}</h2>
-            <p className="mt-1 text-sm leading-6 text-zinc-700">{body}</p>
-          </section>
-        ))}
-      </div>
-    </AuthShell>
+    <DocPage
+      title="Politique de confidentialité"
+      intro="Version provisoire, à faire valider juridiquement avant l’ouverture au public."
+      sections={SECTIONS.map(([title, body], index) => ({ id: `section-${index + 1}`, title, content: <p>{body}</p> }))}
+    />
   );
 }

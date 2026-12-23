@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { apiFetch, errorMessage } from '../../lib/api';
 import { AuthShell, FormError, PrimaryButton, TextField } from '../../components/AuthShell';
+import { LINK } from '../../components/ui';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -29,10 +30,10 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <AuthShell title="Vérifiez vos emails">
-        <p role="status" className="text-sm text-zinc-700">
+        <p role="status" className="leading-7">
           Si un compte existe pour <strong>{email}</strong>, un lien valable 1 heure vient d’être envoyé. Pensez à regarder dans les indésirables.
         </p>
-        <Link href="/login" className="mt-6 inline-block text-sm font-semibold underline underline-offset-2">Retour à la connexion</Link>
+        <Link href="/login" className={`${LINK} mt-6 inline-block py-2`}>Retour à la connexion</Link>
       </AuthShell>
     );
   }

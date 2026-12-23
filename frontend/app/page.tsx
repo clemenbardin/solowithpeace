@@ -1,202 +1,100 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Ban, EyeOff, Flag, Handshake } from 'lucide-react';
+import Brand from '../components/Brand';
+import OverlapCalendar from '../components/OverlapCalendar';
+import SiteFooter from '../components/SiteFooter';
+import { ACCENT, PRIMARY, SECONDARY } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 
 const STEPS = [
-  { title: 'Décrivez-vous', text: 'Vos centres d’intérêt, vos horaires, la taille de groupe qui vous convient.' },
+  { title: 'Décrivez-vous', text: 'Vos centres d’intérêt, vos moments préférés, la taille de groupe qui vous convient.' },
   { title: 'Indiquez où et quand', text: 'Votre ville et vos dates si vous voyagez, vos jours libres si vous êtes sur place.' },
-  { title: 'Choisissez vos rencontres', text: 'Vous voyez les profils compatibles. Rien ne s’ouvre tant que les deux personnes ne sont pas d’accord.' },
+  { title: 'Choisissez vos rencontres', text: 'Vous voyez les profils compatibles et demandez un contact. La conversation s’ouvre si l’autre accepte.' },
+];
+
+const SAFETY = [
+  { Icon: Handshake, title: 'L’accord des deux', text: 'Personne ne peut vous écrire sans que vous ayez accepté.' },
+  { Icon: EyeOff, title: 'Vos dates restent discrètes', text: 'Seuls vos jours en commun sont montrés, et seulement à la personne concernée.' },
+  { Icon: Ban, title: 'Bloquer en deux clics', text: 'La personne ne vous voit plus et la conversation se ferme.' },
+  { Icon: Flag, title: 'Signaler sans être cité', text: 'Un administrateur examine la situation. La personne ne sait pas qui l’a signalée.' },
 ];
 
 export default function Home() {
-  const { user, logout, loading } = useAuth();
-  const router = useRouter();
-
-  const handleLogout = async () => {
-    await logout();
-    router.push('/');
-  };
+  const { user, loading, logout } = useAuth();
 
   return (
-    <div className="min-h-screen bg-[#F6F1E6] text-zinc-900 font-sans">
-      {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-zinc-200 bg-[#F6F1E6]/80 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-black select-none">
-              SW
-            </div>
-            <div className="leading-tight">
-              <p className="text-sm font-semibold tracking-tight">SoloWithPeace</p>
-              <p className="text-xs text-zinc-600">Explorez le Monde en Solo</p>
-            </div>
+    <div className="min-h-dvh">
+      <div className="bg-primary text-white">
+        <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2">
+          <Brand inverse />
+          <div className="flex min-h-11 items-center gap-5 text-sm font-semibold">
+            {!loading && (user
+              ? <button type="button" onClick={logout} className="min-h-11 hover:underline underline-offset-4 focus-visible:outline-white">Déconnexion</button>
+              : <Link href="/login" className="py-3 hover:underline underline-offset-4 focus-visible:outline-white">Se connecter</Link>)}
           </div>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium sm:flex">
-            <a className="hover:text-zinc-700 transition-colors" href="#fonctionnement">Fonctionnement</a>
-          </nav>
-
-          {user?.role === 'Admin' && (
-            <Link
-              href="/admin/feature-flags"
-              className="hidden sm:inline-flex items-center gap-2 rounded-full border border-emerald-500 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors"
-            >
-              Administration
+        </header>
+        <main className="mx-auto grid max-w-6xl gap-12 px-4 pb-16 pt-10 lg:grid-cols-2 lg:items-center lg:gap-16 lg:pb-24 lg:pt-20">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Voyagez en solo, rencontrez sur place</h1>
+            <p className="mt-4 max-w-prose text-base leading-7 text-white/90 sm:text-xl sm:leading-8">
+              Trouvez des voyageurs et des habitants qui partagent vos centres d’intérêt, dans la même ville et les mêmes jours que vous.
+            </p>
+            <Link href={user ? '/dashboard' : '/register'} className={`${ACCENT} mt-8 min-h-12 px-6 text-base`}>
+              {user ? 'Ouvrir mon espace' : 'Créer mon compte'}
             </Link>
-          )}
-
-          {!loading && (
-            <div className="flex items-center gap-2">
-              {user ? (
-                <>
-                  <Link
-                    href="/dashboard"
-                    className="hidden sm:inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors"
-                  >
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-bold">
-                      {user.avatar_initials || user.name?.[0]?.toUpperCase() || '?'}
-                    </span>
-                    {user.name?.split(' ')[0]}
-                  </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors"
-                  >
-                    Déconnexion
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-semibold hover:bg-white transition-colors"
-                  >
-                    Se connecter
-                  </Link>
-                  <Link
-                    href="/register"
-                    className="hidden sm:inline-flex items-center justify-center rounded-full bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-800 transition-colors"
-                  >
-                    S&apos;inscrire
-                  </Link>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
-
-      <main className="flex flex-col gap-10 pb-16">
-        {/* Hero */}
-        <section className="mx-auto max-w-6xl px-4 pt-6">
-          <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-linear-to-br from-amber-500/15 via-sky-500/10 to-emerald-500/15 shadow-sm">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(255,255,255,.75),transparent_45%),radial-gradient(circle_at_80%_30%,rgba(255,255,255,.45),transparent_50%)]" />
-            <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-2 lg:items-center">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/60 bg-white/60 px-4 py-2 text-sm font-semibold shadow-sm">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Plateforme de voyages solos
-                </div>
-                <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
-                  Explorez le Monde en Solo,
-                  <br />
-                  Connectez-vous aux Autres
-                </h1>
-                <p className="mt-4 max-w-prose text-base leading-relaxed text-zinc-700 sm:text-lg">
-                  Rencontrez des voyageurs et des habitants qui partagent vos centres d&apos;intérêt, pendant vos séjours.
-                </p>
-                <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  {user ? (
-                    <Link
-                      href="/dashboard"
-                      className="inline-flex h-12 items-center justify-center rounded-full bg-zinc-900 px-6 text-sm font-bold text-white hover:bg-zinc-800 transition-colors"
-                    >
-                      Mon espace voyageur
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/register"
-                      className="inline-flex h-12 items-center justify-center rounded-full bg-zinc-900 px-6 text-sm font-bold text-white hover:bg-zinc-800 transition-colors"
-                    >
-                      Rejoindre la communauté
-                    </Link>
-                  )}
-                  <a
-                    className="inline-flex h-12 items-center justify-center rounded-full border border-zinc-200 bg-white/70 px-6 text-sm font-bold text-zinc-900 hover:bg-white transition-colors"
-                    href="#fonctionnement"
-                  >
-                    Comment ça marche
-                  </a>
-                </div>
-              </div>
-
-              <div className="relative">
-                <div className="aspect-4/3 overflow-hidden rounded-2xl border border-white/60 bg-linear-to-br from-amber-600/25 via-sky-500/20 to-emerald-500/25 shadow-sm">
-                  <div className="h-full w-full bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,.55),transparent_50%),linear-gradient(135deg,rgba(255,255,255,.18),transparent_60%)] flex items-center justify-center">
-                    <div className="text-center select-none">
-                      <div className="text-5xl font-black text-zinc-900/10">SWP</div>
-                    </div>
-                  </div>
-                </div>
-                <div className="pointer-events-none absolute -bottom-3 left-6 right-6 hidden sm:block">
-                  <div className="rounded-2xl bg-white/70 px-4 py-3 text-sm shadow-sm backdrop-blur">
-                    Rencontres & moments partagés
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
-        </section>
+          <OverlapCalendar />
+        </main>
+      </div>
 
-        {/* Fonctionnement */}
-        <section id="fonctionnement" className="mx-auto w-full max-w-6xl px-4">
-          <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Comment ça marche</h2>
-          <ol className="mt-6 grid gap-6 md:grid-cols-3">
-            {STEPS.map(({ title, text }, index) => (
-              <li key={title} className="border-t-2 border-zinc-900 pt-4">
-                <h3 className="font-extrabold">{index + 1}. {title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-700">{text}</p>
+      <section aria-labelledby="fonctionnement" className="mx-auto max-w-6xl px-4 py-16 lg:py-24">
+        <h2 id="fonctionnement" className="text-2xl font-bold tracking-tight">Comment ça marche</h2>
+        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          {STEPS.map(({ title, text }, index) => (
+            <li key={title} className="flex gap-4 md:flex-col">
+              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary-soft text-xl font-bold text-primary">{index + 1}</span>
+              <div>
+                <h3 className="text-xl font-semibold">{title}</h3>
+                <p className="mt-1 leading-7">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="securite" className="bg-mist">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-[1fr_2fr] lg:py-24">
+          <div>
+            <h2 id="securite" className="text-2xl font-bold tracking-tight">Vous gardez la main</h2>
+            <p className="mt-3 leading-7">Nous ne vérifions pas l’identité des membres. Pour une première rencontre, choisissez un lieu public et prévenez un proche.</p>
+          </div>
+          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+            {SAFETY.map(({ Icon, title, text }) => (
+              <li key={title} className="flex gap-4">
+                <Icon aria-hidden="true" className="mt-0.5 h-6 w-6 text-primary" />
+                <div>
+                  <h3 className="font-semibold">{title}</h3>
+                  <p className="mt-1 leading-7">{text}</p>
+                </div>
               </li>
             ))}
-          </ol>
-        </section>
-
-        {/* CTA inscription */}
-        {!user && !loading && (
-          <section className="mx-auto w-full max-w-6xl px-4">
-            <div className="rounded-3xl border border-zinc-200 bg-linear-to-br from-zinc-900 to-zinc-800 px-8 py-10 text-white shadow-sm text-center">
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Prêt(e) à voyager autrement ?</h2>
-              <p className="mt-3 text-zinc-400 max-w-md mx-auto">Créez votre profil en quelques minutes et ajoutez votre prochain voyage.</p>
-              <div className="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
-                <Link href="/register" className="inline-flex h-12 items-center justify-center rounded-full bg-white text-zinc-900 px-8 text-sm font-bold hover:bg-zinc-100 transition-colors">
-                  Créer mon compte gratuit
-                </Link>
-                <Link href="/login" className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 bg-white/10 px-8 text-sm font-semibold hover:bg-white/20 transition-colors">
-                  Se connecter
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-      </main>
-
-      <footer className="border-t border-zinc-200 bg-[#F6F1E6] py-6">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900 text-white text-xs font-black">SW</div>
-            <p className="text-sm font-semibold">SoloWithPeace</p>
-          </div>
-          <nav aria-label="Informations légales" className="flex flex-wrap gap-x-5 text-sm">
-            <Link href="/mentions-legales" className="py-2 underline underline-offset-4">Mentions légales</Link>
-            <Link href="/confidentialite" className="py-2 underline underline-offset-4">Confidentialité</Link>
-          </nav>
-          <p className="text-xs text-zinc-600">
-            © {new Date().getFullYear()} • Explorez le Monde en Solo.
-          </p>
+          </ul>
         </div>
-      </footer>
+      </section>
+
+      <section aria-labelledby="habitants" className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16 md:flex-row md:items-center md:justify-between lg:py-20">
+        <div className="max-w-prose">
+          <h2 id="habitants" className="text-2xl font-bold tracking-tight">Vous ne partez pas ? Faites découvrir votre ville</h2>
+          <p className="mt-3 leading-7">Indiquez vos jours libres : des voyageurs de passage pourront vous proposer un café, une balade ou un musée. C’est bénévole, sans hébergement ni visite payante.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {!user && <Link href="/register" className={PRIMARY}>Devenir habitant bénévole</Link>}
+          <Link href="/aide" className={SECONDARY}>Lire l’aide</Link>
+        </div>
+      </section>
+      <SiteFooter />
     </div>
   );
 }

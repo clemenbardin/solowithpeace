@@ -49,7 +49,7 @@ Les alertes sont basées sur des **symptômes** (ce que ressent l'utilisateur), 
 **Symptôme** : Plus de 5% des requêtes retournent une erreur 5xx.
 
 1. Identifier les routes concernées dans Grafana → Dashboard Golden Signals → Error Rate par route
-2. Lire les logs : `docker compose logs backend --tail=100 | grep ERROR`
+2. Lire les logs : `docker compose logs backend --tail=100 | grep '"level":"error"'`
 3. Si erreur MongoDB : vérifier Atlas (connexions actives, quota)
 4. Si erreur code : identifier le commit récent (`git log --oneline -5`) et rollback si nécessaire
 

@@ -36,7 +36,7 @@ test('une voyageuse contacte une locale, qui accepte, puis elles échangent avan
   await amina.goto('/dashboard');
   await amina.getByRole('link', { name: 'Lire' }).click();
   await expect(amina.getByText('Bonjour Amina, un café samedi ?')).toBeVisible();
-  await expect(alice.getByText('· Lu')).toBeVisible();
+  await expect(alice.getByText('Lu', { exact: true })).toBeVisible();
 
   // Les deux sont connectées : la réponse arrive sans recharger la page.
   await amina.getByLabel('Votre message').pressSequentially('Avec plaisir !');

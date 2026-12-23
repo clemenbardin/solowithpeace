@@ -1,3 +1,4 @@
+import { CheckCheck } from 'lucide-react';
 import type { Message } from '../lib/useConversation';
 
 const formatTime = (date: string) =>
@@ -7,12 +8,12 @@ export default function ChatBubble({ message, author, showRead }: { message: Mes
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 sm:max-w-[70%] ${author ? 'items-start self-start' : 'items-end self-end'}`}>
       <span className="sr-only">{author ?? 'Vous'} :</span>
-      <p className={`whitespace-pre-wrap rounded-2xl px-4 py-2.5 leading-6 [overflow-wrap:anywhere] ${author ? 'border border-zinc-200 bg-white' : 'bg-zinc-900 text-white'}`}>
+      <p className={`whitespace-pre-wrap rounded-modal px-4 py-2.5 leading-6 [overflow-wrap:anywhere] ${author ? 'rounded-bl-control bg-mist' : 'rounded-br-control bg-primary text-white'}`}>
         {message.text ?? <em>Ce message ne peut plus être lu.</em>}
       </p>
-      <p className="px-1 text-xs text-zinc-600">
+      <p className="flex items-center gap-2 px-1 text-xs text-muted">
         <time dateTime={message.createdAt}>{formatTime(message.createdAt)}</time>
-        {showRead && ' · Lu'}
+        {showRead && <span className="inline-flex items-center gap-1 font-semibold text-primary"><CheckCheck aria-hidden="true" className="h-4 w-4" />Lu</span>}
       </p>
     </li>
   );

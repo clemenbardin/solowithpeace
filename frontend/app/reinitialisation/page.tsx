@@ -4,7 +4,8 @@ import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { apiFetch, errorMessage } from '../../lib/api';
-import { AuthShell, FormError, PrimaryButton, TextField } from '../../components/AuthShell';
+import { AuthShell, FormError, PasswordField, PrimaryButton } from '../../components/AuthShell';
+import { LINK } from '../../components/ui';
 
 function ResetPasswordForm() {
   const token = useSearchParams().get('token') || '';
@@ -31,8 +32,8 @@ function ResetPasswordForm() {
   if (done) {
     return (
       <AuthShell title="Mot de passe modifié">
-        <p role="status" className="text-sm text-zinc-700">Par sécurité, tous vos appareils ont été déconnectés.</p>
-        <Link href="/login" className="mt-6 inline-block text-sm font-semibold underline underline-offset-2">Se connecter</Link>
+        <p role="status" className="leading-7">Par sécurité, tous vos appareils ont été déconnectés.</p>
+        <Link href="/login" className={`${LINK} mt-6 inline-block py-2`}>Se connecter</Link>
       </AuthShell>
     );
   }
@@ -41,10 +42,10 @@ function ResetPasswordForm() {
     <AuthShell title="Nouveau mot de passe">
       <FormError message={error} />
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <TextField id="password" label="Nouveau mot de passe" type="password" autoComplete="new-password" minLength={8} required placeholder="Min. 8 caractères" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordField id="password" label="Nouveau mot de passe" autoComplete="new-password" minLength={8} required hint="8 caractères au minimum." value={password} onChange={(e) => setPassword(e.target.value)} />
         <PrimaryButton type="submit" disabled={saving}>{saving ? 'Enregistrement…' : 'Enregistrer'}</PrimaryButton>
       </form>
-      <Link href="/mot-de-passe-oublie" className="mt-6 inline-block text-sm font-semibold underline underline-offset-2">Demander un nouveau lien</Link>
+      <Link href="/mot-de-passe-oublie" className={`${LINK} mt-6 inline-block py-2`}>Demander un nouveau lien</Link>
     </AuthShell>
   );
 }

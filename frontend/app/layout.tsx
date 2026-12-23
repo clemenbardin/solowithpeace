@@ -1,26 +1,20 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from '../context/AuthContext';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "SoloWithPeace",
   description:
-    "Explorez le Monde en Solo, Connectez-vous aux Autres. Trouvez des compagnons d’aventure.",
+    "Voyagez en solo et rencontrez, les mêmes jours, des voyageurs et des habitants qui partagent vos centres d’intérêt.",
   icons: {
     icon: "/favicon.png",
   },
 };
+
+export const viewport: Viewport = { themeColor: "#1f4e79", viewportFit: "cover" };
 
 export default function RootLayout({
   children,
@@ -30,9 +24,9 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${inter.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="font-sans">
           <AuthProvider>
             {children}
           </AuthProvider>
