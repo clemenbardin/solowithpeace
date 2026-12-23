@@ -1,0 +1,554 @@
+{
+  "info": {
+    "name": "SoloWithPeace",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Lancez « Se connecter » en premier : le token est enregistré pour les autres requêtes."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "tripId",
+      "value": ""
+    },
+    {
+      "key": "key",
+      "value": "maintenance_mode"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Créer un compte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { token } = pm.response.json();",
+                  "if (token) pm.collectionVariables.set('token', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"lea@example.com\",\n  \"password\": \"motdepasse\",\n  \"name\": \"Léa Martin\",\n  \"consent\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Se connecter",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { token } = pm.response.json();",
+                  "if (token) pm.collectionVariables.set('token', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@example.com\",\n  \"password\": \"alice123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Se connecter ou s’inscrire avec Google",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/google",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idToken\": \"jeton Google\",\n  \"consent\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Renouveler le token d’accès (204 sans session)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { token } = pm.response.json();",
+                  "if (token) pm.collectionVariables.set('token', token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "description": "Accès : Cookie de session.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/refresh"
+          }
+        },
+        {
+          "name": "Fermer la session",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Cookie de session.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Recevoir un lien de réinitialisation",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"lea@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Choisir un nouveau mot de passe",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"reçu par email\",\n  \"password\": \"nouveau-mdp\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirmer son adresse",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/verify-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"reçu par email\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Renvoyer le lien de confirmation",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/resend-verification"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profil",
+      "item": [
+        {
+          "name": "Profil courant",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me"
+          }
+        },
+        {
+          "name": "Modifier son profil",
+          "request": {
+            "method": "PATCH",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"interests\": [\n    \"Gastronomie\",\n    \"Street art\"\n  ],\n  \"bio\": \"Bonjour\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Supprimer son compte et ses données",
+          "request": {
+            "method": "DELETE",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"motdepasse\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Exporter ses données",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/me/export"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Voyages",
+      "item": [
+        {
+          "name": "Mes voyages",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips"
+          }
+        },
+        {
+          "name": "Déclarer un voyage",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destination\": \"Barcelone\",\n  \"startDate\": \"2027-06-12\",\n  \"endDate\": \"2027-06-18\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Détail d’un voyage",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{id}}"
+          }
+        },
+        {
+          "name": "Modifier un voyage",
+          "request": {
+            "method": "PUT",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trips/{{id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"destination\": \"Barcelone\",\n  \"startDate\": \"2027-06-13\",\n  \"endDate\": \"2027-06-18\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Supprimer un voyage et ses conversations",
+          "request": {
+            "method": "DELETE",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{id}}"
+          }
+        },
+        {
+          "name": "Profils compatibles (score ≥ 40)",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/trips/{{id}}/matches"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "item": [
+        {
+          "name": "Demandes envoyées et reçues",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/matchings"
+          }
+        },
+        {
+          "name": "Demander un contact",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/matchings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": \"{{tripId}}\",\n  \"userId\": \"{{userId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accepter ou refuser une demande reçue",
+          "request": {
+            "method": "PATCH",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/matchings/{{id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"accepted\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Messages, 50 par page (?before=identifiant)",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/matchings/{{id}}/messages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sécurité",
+      "item": [
+        {
+          "name": "Bloquer un membre",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/blocks/{{userId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Signalements",
+      "item": [
+        {
+          "name": "Signaler un membre",
+          "request": {
+            "method": "POST",
+            "description": "Accès : Membre connecté.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reports",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reason\": \"Propos ou contenu déplacé\",\n  \"details\": \"Ce qui s’est passé\",\n  \"block\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Mes signalements",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Membre connecté.",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/mine"
+          }
+        },
+        {
+          "name": "File de modération (?status=pending ou closed)",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Administrateur.",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports"
+          }
+        },
+        {
+          "name": "Copie des derniers messages",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Administrateur.",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/{{id}}/messages"
+          }
+        },
+        {
+          "name": "Décider d’un signalement",
+          "request": {
+            "method": "PATCH",
+            "description": "Accès : Administrateur.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reports/{{id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"warning\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fonctionnalités",
+      "item": [
+        {
+          "name": "État des fonctionnalités",
+          "request": {
+            "method": "GET",
+            "description": "Accès : Public.",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/flags"
+          }
+        },
+        {
+          "name": "Activer ou désactiver",
+          "request": {
+            "method": "PATCH",
+            "description": "Accès : Administrateur.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/flags/{{key}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": true\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 const EmailToken = require('../models/EmailToken');
 const { createToken, hashToken } = require('../lib/tokens');
+const logger = require('../lib/logger');
 const mailer = require('./mailer');
 
 const HOUR = 60 * 60 * 1000;
@@ -13,7 +14,7 @@ async function sendEmailToken(user, purpose) {
   });
   // Une panne du serveur d'email ne doit ni bloquer la requête ni révéler qu'un compte existe.
   const deliver = purpose === 'verify' ? mailer.sendVerification : mailer.sendPasswordReset;
-  deliver(user, token).catch((err) => console.error('[mail]', err.message));
+  deliver(user, token).catch((err) => logger.error('Email non envoyé', { err }));
 }
 
 // Usage unique : le token est supprimé en même temps qu'il est lu.

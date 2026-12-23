@@ -2,6 +2,7 @@ const express = require('express');
 const helmet = require('helmet');
 const { register, httpRequestsTotal, httpRequestsDurationMs } = require('./metrics');
 
+const logger = require('./lib/logger');
 const { apiLimiter } = require('./middleware/rateLimit');
 const { ApiError, notFoundHandler, errorHandler } = require('./lib/errors');
 const authRouter = require('./routes/auth');
@@ -22,8 +23,13 @@ app.use(helmet());
 
 app.use((req, res, next) => {
   const end = httpRequestsDurationMs.startTimer();
+  const start = Date.now();
   res.on('finish', () => {
     const route = req.route?.path || req.path;
+    // Le modèle de route, jamais l'URL : elle peut contenir des identifiants.
+    if (req.path !== '/api/health') {
+      logger.info('Requête', { method: req.method, route: `${req.baseUrl}${req.route?.path ?? ' (inconnue)'}`, status: res.statusCode, ms: Date.now() - start });
+    }
     httpRequestsTotal.inc({ method: req.method, route, status_code: res.statusCode });
     end({ method: req.method, route, status_code: res.statusCode });
   });

@@ -16,6 +16,7 @@ const { buildInitials, ownProfile } = require('../services/profile');
 const { removePendingLocalMatchings } = require('../services/matching');
 const { toDay } = require('../lib/dates');
 const { resolveCity } = require('../lib/cities');
+const logger = require('../lib/logger');
 const { ApiError } = require('../lib/errors');
 const { INTERESTS, CONSENT_VERSION } = require('../constants/profile');
 
@@ -99,7 +100,7 @@ router.delete('/me', authLimiter, verifyToken, validate(schemas.deleteAccount), 
   }
   await eraseAccount(user._id);
   sessions.clear(res);
-  mailer.sendAccountDeleted(user).catch((err) => console.error('[mail]', err.message));
+  mailer.sendAccountDeleted(user).catch((err) => logger.error('Email non envoyé', { err }));
   res.status(204).end();
 });
 

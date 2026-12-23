@@ -11,6 +11,7 @@ const { findConversation, isArchived, listMessages, countUnread } = require('../
 const { blockedIds, isBlocked } = require('../services/blocks');
 const mailer = require('../services/mailer');
 const { fromDay, toDay, today } = require('../lib/dates');
+const logger = require('../lib/logger');
 const { ApiError } = require('../lib/errors');
 const { contactRequestsTotal } = require('../metrics');
 
@@ -22,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 router.use(verifyToken);
 
-const notify = (delivery) => delivery.catch((err) => console.error('[mail]', err.message));
+const notify = (delivery) => delivery.catch((err) => logger.error('Email non envoyé', { err }));
 const requestNotFound = () => new ApiError(404, 'MATCHING_NOT_FOUND', 'Cette demande n’est plus en attente');
 const alreadyRequested = () => new ApiError(409, 'ALREADY_REQUESTED', 'Une demande existe déjà avec cette personne');
 

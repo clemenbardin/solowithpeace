@@ -94,6 +94,18 @@ describe('file de modération', () => {
   });
 });
 
+it('laisse l’auteur suivre ses signalements, sans la décision', async () => {
+  const id = await report({ details: 'Il insiste' });
+  await decide(id, 'ban');
+  await report();
+  const { body } = await api(lea, 'get', '/reports/mine');
+  expect(body).toHaveLength(2);
+  expect(body[0]).toMatchObject({ examined: false, firstName: 'Thomas' });
+  expect(body[1]).toEqual({ id, reason: 'Harcèlement ou menaces', details: 'Il insiste', createdAt: expect.any(String), examined: true, firstName: 'Thomas' });
+  expect((await api(thomas, 'get', '/reports/mine')).status).toBe(403); // compte fermé
+  expect((await api(eve, 'get', '/reports/mine')).body).toEqual([]);
+});
+
 describe('décisions', () => {
   it('classe sans suite ou avertit, sans couper l’accès', async () => {
     expect((await decide(await report(), 'dismissed')).body.status).toBe('dismissed');

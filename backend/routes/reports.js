@@ -7,9 +7,11 @@ const validate = require('../middleware/validate');
 const { verifyToken, verifyAdmin } = require('../middleware/auth');
 const { sanction } = require('../services/accounts');
 const { assertOtherMember, blockMember } = require('../services/blocks');
+const { firstName } = require('../services/profile');
 const { copyEvidence, readEvidence } = require('../services/messages');
 const mailer = require('../services/mailer');
 const { PRIORITY_REASONS } = require('../constants/moderation');
+const logger = require('../lib/logger');
 const { ApiError } = require('../lib/errors');
 
 const router = express.Router();
@@ -19,7 +21,7 @@ const PAGE_SIZE = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MEMBER_FIELDS = 'name role bio bannedAt suspendedUntil';
 
-const notify = (delivery) => delivery.catch((err) => console.error('[mail]', err.message));
+const notify = (delivery) => delivery.catch((err) => logger.error('Email non envoyé', { err }));
 
 // Un blocage n'empêche pas de signaler : sinon, bloquer sa victime suffirait à lui échapper.
 router.post('/', verifyToken, validate(schemas.createReport), async (req, res) => {
@@ -45,6 +47,14 @@ router.post('/', verifyToken, validate(schemas.createReport), async (req, res) =
     throw new ApiError(429, 'TOO_MANY_REPORTS', 'Vous avez envoyé beaucoup de signalements aujourd’hui. Réessayez demain.');
   }
   res.status(201).json({ id: report._id, status: report.status });
+});
+
+// Suivi par l'auteur : il sait que c'est examiné, sans connaître la décision.
+router.get('/mine', verifyToken, async (req, res) => {
+  const reports = await Report.find({ author: req.user.id }).sort({ createdAt: -1 }).limit(PAGE_SIZE).populate('target', 'name');
+  res.json(reports.map(({ _id, reason, details, status, createdAt, target }) => ({
+    id: _id, reason, details: details || '', createdAt, examined: status !== 'pending', firstName: target ? firstName(target) : null,
+  })));
 });
 
 const presentMember = (user) => user && {
@@ -95,7 +105,7 @@ router.get('/', verifyAdmin, validate(schemas.reportQueue, 'query'), async (req,
 router.get('/:id/messages', verifyAdmin, validate(schemas.objectId, 'params'), async (req, res) => {
   const report = await Report.findById(req.valid.params.id);
   if (!report) {throw new ApiError(404, 'REPORT_NOT_FOUND', 'Signalement non trouvé');}
-  console.log(`[moderation] ${req.user.id} a lu les messages du signalement ${report.id}`);
+  logger.info('Messages d’un signalement lus', { admin: req.user.id, report: report.id });
   res.json(readEvidence(report));
 });
 

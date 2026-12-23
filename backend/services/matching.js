@@ -6,6 +6,7 @@ const { INTERESTS, WEEKDAYS } = require('../constants/profile');
 const { toDay, fromDay, today, addDays } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
 const { blockedIds } = require('./blocks');
+const { firstName } = require('./profile');
 const { scoreMatch, shared, MIN_SCORE } = require('./scoring');
 
 const MAX_SUGGESTIONS = 50;
@@ -40,7 +41,7 @@ function commonWeekdays(stay, weekdays) {
 // Ce qu'un membre voit d'un autre : ni nom complet, ni email, ni dates exactes du séjour.
 const presentPerson = (user) => ({
   id: user._id,
-  firstName: user.name.split(/\s+/)[0],
+  firstName: firstName(user),
   avatar_initials: user.avatar_initials,
   role: user.role,
   bio: user.bio || '',

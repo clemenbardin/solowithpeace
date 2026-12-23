@@ -6,6 +6,7 @@ const schemas = require('./schemas');
 const mailer = require('./services/mailer');
 const { verifyAccessToken } = require('./middleware/auth');
 const { findConversation, otherMemberId, sendMessage, markRead, countUnread } = require('./services/messages');
+const logger = require('./lib/logger');
 const { ApiError } = require('./lib/errors');
 const { createThrottle } = require('./lib/throttle');
 const { messagesSentTotal } = require('./metrics');
@@ -35,7 +36,7 @@ function attachRealtime(server) {
       socket.data = { userId: id, expiresAt: exp * 1000 };
       next();
     } catch (err) {
-      if (!(err instanceof ApiError)) {console.error('[socket]', err);}
+      if (!(err instanceof ApiError)) {logger.error('Connexion temps réel refusée', { err });}
       next(Object.assign(new Error('Connexion refusée'), { data: { code: err.code || 'INTERNAL_ERROR' } }));
     }
   });
@@ -65,7 +66,7 @@ function attachRealtime(server) {
         reply({ ok: true, ...await action(matching, data, otherMemberId(matching, userId)) });
       } catch (err) {
         const known = err instanceof ApiError;
-        if (!known) {console.error(`[socket ${event}]`, err);}
+        if (!known) {logger.error('Erreur temps réel', { event, err });}
         reply({ ok: false, code: known ? err.code : 'INTERNAL_ERROR', message: known ? err.message : 'Erreur serveur' });
       }
     });
@@ -75,7 +76,7 @@ function attachRealtime(server) {
       if (isNew) {
         messagesSentTotal.inc();
         socket.to([roomOf(userId), roomOf(otherId)]).emit('message', { matchingId: matching.id, message });
-        notifyByEmail(matching, otherId).catch((err) => console.error('[mail]', err.message));
+        notifyByEmail(matching, otherId).catch((err) => logger.error('Email non envoyé', { err }));
       }
       return { message };
     });

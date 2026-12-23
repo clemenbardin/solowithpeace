@@ -1,5 +1,7 @@
 const buildInitials = (name) => name.trim().split(/\s+/).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
+const firstName = (user) => user.name.split(/\s+/)[0];
+
 // Profil renvoyé à son propriétaire uniquement.
 const ownProfile = (user) => ({
   id: user._id,
@@ -24,4 +26,4 @@ const ownProfile = (user) => ({
   createdAt: user.createdAt,
 });
 
-module.exports = { buildInitials, ownProfile };
+module.exports = { buildInitials, firstName, ownProfile };

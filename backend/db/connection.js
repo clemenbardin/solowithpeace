@@ -1,10 +1,11 @@
 const mongoose = require('mongoose');
+const logger = require('../lib/logger');
 const { mongoConnectionStatus } = require('../metrics');
 
 async function connectDB() {
   const uri = process.env.MONGO_URI;
   await mongoose.connect(uri);
-  console.log('[MongoDB] Connexion établie');
+  logger.info('MongoDB connecté');
   mongoConnectionStatus.set(1);
 }
 

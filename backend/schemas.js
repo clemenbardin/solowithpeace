@@ -75,5 +75,6 @@ module.exports = {
   reportQueue: z.object({ status: z.enum(['pending', 'closed']).default('pending') }),
   decideReport: z.strictObject({ decision: z.enum(DECISIONS, { error: 'Décision inconnue' }) }),
   deleteAccount: z.strictObject({ password: z.string().max(200, 'Mot de passe invalide').optional() }),
+  updateFlag: z.strictObject({ enabled: z.boolean({ error: 'Le champ enabled doit être un booléen' }) }),
   objectId: z.object({ id: objectIdString }),
 };

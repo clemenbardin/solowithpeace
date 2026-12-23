@@ -11,6 +11,7 @@ const { buildInitials, ownProfile } = require('../services/profile');
 const { signAccessToken, verifyToken } = require('../middleware/auth');
 const { authLimiter } = require('../middleware/rateLimit');
 const validate = require('../middleware/validate');
+const logger = require('../lib/logger');
 const { ApiError } = require('../lib/errors');
 const { CONSENT_VERSION } = require('../constants/profile');
 const { authSuccessTotal } = require('../metrics');
@@ -80,7 +81,7 @@ async function verifyGoogleToken(idToken) {
   try {
     claims = (await new OAuth2Client(audience).verifyIdToken({ idToken, audience })).getPayload();
   } catch (err) {
-    console.error('[google] verifyIdToken', err.message);
+    logger.warn('Token Google refusé', { reason: err.message });
   }
   if (!claims?.sub || !claims.email || !GOOGLE_ISSUERS.includes(claims.iss)) {
     throw new ApiError(401, 'GOOGLE_TOKEN_INVALID', 'Token Google invalide ou expiré');

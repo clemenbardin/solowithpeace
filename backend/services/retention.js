@@ -1,3 +1,4 @@
+const logger = require('../lib/logger');
 const Report = require('../models/Report');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,8 +18,8 @@ async function anonymizeOldReports(now = new Date()) {
 // Aussi au démarrage : un hébergement qui s'endort peut ne jamais atteindre 24 h de marche.
 function startRetention() {
   const run = () => anonymizeOldReports()
-    .then((count) => count && console.log(`[retention] ${count} signalement(s) anonymisé(s)`))
-    .catch((err) => console.error('[retention]', err));
+    .then((count) => count && logger.info('Signalements anonymisés', { count }))
+    .catch((err) => logger.error('Anonymisation impossible', { err }));
   run();
   return setInterval(run, DAY_MS).unref();
 }

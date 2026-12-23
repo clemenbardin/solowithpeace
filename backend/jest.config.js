@@ -11,6 +11,7 @@ module.exports = {
     '!**/coverage/**',
     '!jest.config.js',
     '!index.js',
+    '!scripts/**',
     '!db/**', // connexion et scripts d'outillage (seed, migration)
   ],
   coverageDirectory: 'coverage',
