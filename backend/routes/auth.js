@@ -16,6 +16,9 @@ const { ApiError } = require('../lib/errors');
 const { CONSENT_VERSION } = require('../constants/profile');
 const { authSuccessTotal } = require('../metrics');
 
+// Le message complet de la bibliothèque contient le token ou le profil : seul son début connu est journalisé.
+const GOOGLE_ERRORS = ['Token used too late', 'Token used too early', 'Wrong recipient', 'Wrong number of segments', 'Invalid token signature', 'Invalid issuer'];
+
 const router = express.Router();
 
 const BCRYPT_ROUNDS = 12;
@@ -81,7 +84,7 @@ async function verifyGoogleToken(idToken) {
   try {
     claims = (await new OAuth2Client(audience).verifyIdToken({ idToken, audience })).getPayload();
   } catch (err) {
-    logger.warn('Token Google refusé', { reason: err.message });
+    logger.warn('Token Google refusé', { reason: GOOGLE_ERRORS.find((reason) => err.message.startsWith(reason)) ?? 'autre' });
   }
   if (!claims?.sub || !claims.email || !GOOGLE_ISSUERS.includes(claims.iss)) {
     throw new ApiError(401, 'GOOGLE_TOKEN_INVALID', 'Token Google invalide ou expiré');

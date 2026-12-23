@@ -32,3 +32,14 @@ it('le journal masque les secrets et réduit les erreurs', () => {
   expect(line).toMatchObject({ password: '[masqué]', accessToken: '[masqué]', email: '[masqué]', port: 5000, err: { message: 'panne' } });
   expect(JSON.stringify(line)).not.toContain('lea@test.com');
 });
+
+it.each([
+  ['550 rejeté : <lea@test.com>', 'lea@test.com'],
+  ['Wrong segments: eyJhbGciOi.eyJlbWFpbCI6.c2lnbmF0dXJl', 'eyJlbWFpbCI6'],
+  ['connexion à mongodb+srv://admin:motdepasse@cluster.net', 'motdepasse'],
+  ['GET /reinitialisation?token=abc123', 'abc123'],
+])('le journal masque aussi les secrets dans les messages : %s', (text, secret) => {
+  const line = redact().transform({ level: 'error', message: text, err: new Error(text) });
+  expect(JSON.stringify(line)).not.toContain(secret);
+  expect(line.message).toContain('[masqué]');
+});
