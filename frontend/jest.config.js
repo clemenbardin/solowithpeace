@@ -19,6 +19,8 @@ const customConfig = {
     'app/voyages/**/*.tsx',
     'app/contacts/**/*.tsx',
     'app/chat/**/*.tsx',
+    'app/parametres/**/*.tsx',
+    'app/admin/moderation/**/*.tsx',
     'app/onboarding/**/*.tsx',
     'app/mot-de-passe-oublie/**/*.tsx',
     'app/reinitialisation/**/*.tsx',
@@ -33,10 +35,10 @@ const customConfig = {
   coverageDirectory: 'coverage',
   coverageThreshold: {
     global: {
-      lines: 60,
-      branches: 60,
-      functions: 60,
-      statements: 60,
+      lines: 70,
+      branches: 70,
+      functions: 70,
+      statements: 70,
     },
   },
   coverageReporters: ['text', 'lcov', 'html'],

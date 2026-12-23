@@ -46,7 +46,7 @@ async function seedTestData() {
 }
 
 beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
   process.env.MONGO_URI = mongoServer.getUri();
   process.env.NODE_ENV = 'test';
   // Le pilote MongoDB charge « os » via import() dynamique, indisponible dans le bac à sable Jest.

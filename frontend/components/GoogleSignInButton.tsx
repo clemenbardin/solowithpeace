@@ -117,7 +117,7 @@ export default function GoogleSignInButton({
 
   if (!clientId) {
     return (
-      <p className="text-center text-xs text-zinc-500">
+      <p className="text-center text-xs text-zinc-600">
         Connexion Google non configurée (NEXT_PUBLIC_GOOGLE_CLIENT_ID).
       </p>
     );

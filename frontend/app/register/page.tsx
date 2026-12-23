@@ -221,7 +221,7 @@ export default function RegisterPage() {
             </div>
           </div>
 
-          <p className="mt-6 text-center text-xs text-zinc-500">
+          <p className="mt-6 text-center text-xs text-zinc-600">
             <Link href="/" className="hover:text-zinc-700">← Retour à l&apos;accueil</Link>
           </p>
         </div>

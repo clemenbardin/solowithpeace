@@ -1,6 +1,7 @@
 /** @type {import('jest').Config} */
 module.exports = {
   testEnvironment: 'node',
+  maxWorkers: 3, // chaque suite démarre un MongoDB : au-delà, ils n'arrivent plus à démarrer à temps
   testMatch: ['**/__tests__/**/*.test.js'],
   setupFiles: ['./jest.env.js'],
   setupFilesAfterEnv: ['./jest.setup.js'],
@@ -15,10 +16,10 @@ module.exports = {
   coverageDirectory: 'coverage',
   coverageThreshold: {
     global: {
-      lines: 60,
-      branches: 60,
-      functions: 60,
-      statements: 60,
+      lines: 70,
+      branches: 70,
+      functions: 70,
+      statements: 70,
     },
   },
   coverageReporters: ['text', 'lcov', 'html'],
