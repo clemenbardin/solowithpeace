@@ -146,8 +146,8 @@ solowithpeace/
 │   ├── __tests__/                  # Tests Jest + Supertest
 │   ├── db/                         # Connexion MongoDB + script seed
 │   ├── metrics.js                  # Métriques applicatives (/metrics)
-│   ├── models/                     # Schémas Mongoose (User, Trip, Matching, Message, jetons)
-│   ├── routes/                     # Handlers Express (auth, users, trips, matchings, flags)
+│   ├── models/                     # Schémas Mongoose (User, Trip, Matching, Message, Block, Report, jetons)
+│   ├── routes/                     # Handlers Express (auth, users, trips, matchings, blocks, reports, flags)
 │   ├── realtime.js                 # Messagerie Socket.IO
 │   ├── app.js                      # Configuration Express + middleware
 │   ├── index.js                    # Point d'entrée serveur
@@ -272,6 +272,13 @@ Réservés à leur propriétaire : le voyage d'un autre membre répond 404.
 | `GET` | `/api/matchings/:id/messages?before=` | Les deux membres, contact accepté | 50 messages, du plus ancien au plus récent |
 
 L'envoi, la saisie et la lecture passent par Socket.IO : voir [docs/architecture.md](docs/architecture.md#messagerie-temps-réel).
+
+### Sécurité
+
+| Méthode | Endpoint | Auth | Description |
+|---------|----------|------|-------------|
+| `POST` | `/api/blocks/:userId` | Bearer JWT | Blocage immédiat, mutuel et définitif |
+| `POST` | `/api/reports` | Bearer JWT | Signaler (userId, reason, details, matchingId, block) ; 10 par 24 h |
 
 ### Système
 

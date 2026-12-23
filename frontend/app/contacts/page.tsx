@@ -42,14 +42,14 @@ function Answer({ contact, onAnswered }: { contact: Contact; onAnswered: () => P
   );
 }
 
-function Group({ title, contacts, children }: { title: string; contacts: Contact[]; children: (contact: Contact) => ReactNode }) {
+function Group({ title, contacts, onBlocked, children }: { title: string; contacts: Contact[]; onBlocked: () => void; children: (contact: Contact) => ReactNode }) {
   if (!contacts.length) return null;
   return (
     <section>
       <h2 className="mb-4 text-xl font-bold">{title}</h2>
       <div className="flex flex-col gap-4">
         {contacts.map((contact) => (
-          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={whereAndWhen(contact)}>
+          <ProfileCard key={contact.id} person={contact.person} score={contact.score} when={whereAndWhen(contact)} matchingId={contact.id} onBlocked={onBlocked}>
             {children(contact)}
           </ProfileCard>
         ))}
@@ -94,13 +94,13 @@ export default function ContactsPage() {
             : 'Aucun contact pour l’instant. Ouvrez l’un de vos voyages pour découvrir les personnes compatibles.'}
         </p>
       )}
-      <Group title="Demandes reçues" contacts={pick('pending', 'received')}>
+      <Group title="Demandes reçues" contacts={pick('pending', 'received')} onBlocked={reload}>
         {(contact) => <Answer contact={contact} onAnswered={reload} />}
       </Group>
-      <Group title="Contacts acceptés" contacts={pick('accepted')}>
+      <Group title="Contacts acceptés" contacts={pick('accepted')} onBlocked={reload}>
         {(contact) => <ConversationLink contact={contact} />}
       </Group>
-      <Group title="Demandes envoyées" contacts={sent}>
+      <Group title="Demandes envoyées" contacts={sent} onBlocked={reload}>
         {(contact) => <Note>{contact.status === 'pending' ? 'En attente de réponse' : 'Demande refusée'}</Note>}
       </Group>
     </MemberShell>

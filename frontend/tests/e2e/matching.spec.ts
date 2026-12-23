@@ -12,7 +12,7 @@ const openAs = async (browser: Browser, email: string, password: string) => {
 const inDays = (count: number) => new Date(Date.now() + count * 86_400_000).toISOString().slice(0, 10);
 
 // À lancer sur une base fraîchement alimentée : une même personne ne peut être recontactée avant 7 jours.
-test('une voyageuse contacte une locale, qui accepte, puis elles échangent', async ({ browser }) => {
+test('une voyageuse contacte une locale, qui accepte, puis elles échangent avant un blocage', async ({ browser }) => {
   const alice = await openAs(browser, 'alice@example.com', 'alice123');
   await alice.goto('/voyages');
   await alice.getByLabel('Ville').fill('Barcelona');
@@ -43,4 +43,24 @@ test('une voyageuse contacte une locale, qui accepte, puis elles échangent', as
   await expect(alice.getByText('Amina écrit…')).toBeVisible();
   await amina.getByLabel('Votre message').press('Enter');
   await expect(alice.getByText('Avec plaisir !')).toBeVisible();
+
+  // Signalement et blocage depuis la conversation.
+  await alice.getByRole('button', { name: 'Signaler Amina' }).click();
+  const dialog = alice.getByRole('dialog', { name: 'Signaler Amina' });
+  await alice.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(alice.getByRole('button', { name: 'Signaler Amina' })).toBeFocused();
+  await alice.getByRole('button', { name: 'Signaler Amina' }).click();
+  await dialog.getByLabel('Propos ou contenu déplacé').check();
+  await dialog.getByLabel(/Bloquer aussi Amina/).check();
+  await dialog.getByRole('button', { name: 'Envoyer le signalement' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Le blocage est actif');
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(alice).toHaveURL(/contacts$/);
+  await expect(alice.getByRole('article', { name: 'Amina' })).toHaveCount(0);
+
+  // La page d'Amina était déjà ouverte : son prochain message est refusé.
+  await amina.getByLabel('Votre message').fill('Tu es là ?');
+  await amina.getByLabel('Votre message').press('Enter');
+  await expect(amina.getByText('Cette conversation n’existe pas ou plus')).toBeVisible();
 });

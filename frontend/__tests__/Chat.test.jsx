@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import ChatPage from '../app/chat/[matchId]/page';
 import { openSocket } from '../lib/socket';
 
+const mockReplace = jest.fn();
 const mockAuth = { loading: false, logout: jest.fn() };
-jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: jest.fn() }), usePathname: () => '/chat/m1', useParams: () => ({ matchId: 'm1' }) }));
+jest.mock('next/navigation', () => ({ useRouter: () => ({ replace: mockReplace }), usePathname: () => '/chat/m1', useParams: () => ({ matchId: 'm1' }) }));
 jest.mock('../context/AuthContext', () => ({ ...jest.requireActual('../context/AuthContext'), useAuth: () => mockAuth }));
 jest.mock('../lib/socket', () => ({ openSocket: jest.fn() }));
 
@@ -148,4 +149,13 @@ it.each([
   render(<ChatPage />);
   expect(await screen.findByText(expected)).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Conversation indisponible' })).toBeInTheDocument();
+});
+
+it('quitte la conversation après un blocage', async () => {
+  render(<ChatPage />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Bloquer Amina' }));
+  global.fetch.mockResolvedValueOnce({ ok: true, status: 204 });
+  await userEvent.click(screen.getByRole('button', { name: 'Bloquer' }));
+  await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/contacts'));
+  expect(global.fetch).toHaveBeenLastCalledWith('/api/blocks/amina', expect.objectContaining({ method: 'POST' }));
 });

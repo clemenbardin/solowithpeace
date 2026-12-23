@@ -93,6 +93,21 @@ Un document par message (modèle `Message`).
 
 **Rotation de clé :** placer la nouvelle clé en tête de `MESSAGE_KEYS` et garder l'ancienne tant que des messages l'utilisent. Une clé perdue rend ses messages illisibles.
 
+### `blocks`
+
+Une entrée par paire, valable dans les deux sens : `userA` et `userB` (identifiants triés, couple unique), `blockedBy`, `createdAt`. Bloquer supprime les demandes en attente. Un contact accepté et ses messages restent en base jusqu'à leur expiration, mais plus aucun des deux membres n'y accède.
+
+### `reports`
+
+| Champ | Type | Description |
+|-------|------|-------------|
+| `author`, `target` | ObjectId → `User` | Auteur, personne signalée |
+| `matching` | ObjectId → `Matching` | Contact concerné, absent depuis une suggestion |
+| `reason`, `details` | String | Motif (`constants/moderation.js`), précisions (1000 max) |
+| `status` | String | `pending`, `resolved`, `dismissed` |
+
+**Index :** `{ status, createdAt }` pour la file de modération, `{ author, createdAt }`, `{ target }`. L'anonymisation après 12 mois (CDC §8.3) reste à faire.
+
 ### `contactattempts`
 
 Trace `requester` / `recipient` de chaque demande envoyée, gardée 7 jours même si le voyage est supprimé. Couple unique : pas de relance de la même personne pendant ce délai, et 20 demandes au plus par 24 h.

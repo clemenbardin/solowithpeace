@@ -57,7 +57,8 @@ describe('suggestions', () => {
     respond(reply(200, [{ ...AMINA, contact: state }]));
     render(<MatchSuggestionList tripId="t1" />);
     expect(await screen.findByText(label)).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Demander/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Signaler Amina' })).toBeInTheDocument();
   });
 
   it('affiche le refus de l’API ou la panne réseau', async () => {

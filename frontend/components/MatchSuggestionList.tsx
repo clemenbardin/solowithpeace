@@ -96,7 +96,7 @@ export default function MatchSuggestionList({ tripId }: { tripId: string }) {
           </div>
         )}
         {visible.map((match) => (
-          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} sharedInterests={match.sharedInterests}>
+          <ProfileCard key={match.person.id} person={match.person} score={match.score} when={availability(match)} sharedInterests={match.sharedInterests} onBlocked={reload}>
             <ContactAction match={match} tripId={tripId} onChange={reload} />
           </ProfileCard>
         ))}

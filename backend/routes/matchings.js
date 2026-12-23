@@ -8,6 +8,7 @@ const validate = require('../middleware/validate');
 const { verifyToken } = require('../middleware/auth');
 const { assertEmailVerified, findMatches, matchingKey, presentPerson, PERSON_FIELDS } = require('../services/matching');
 const { findConversation, isArchived, listMessages, countUnread } = require('../services/messages');
+const { blockedIds, isBlocked } = require('../services/blocks');
 const mailer = require('../services/mailer');
 const { fromDay, toDay, today } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
@@ -22,6 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 router.use(verifyToken);
 
 const notify = (delivery) => delivery.catch((err) => console.error('[mail]', err.message));
+const requestNotFound = () => new ApiError(404, 'MATCHING_NOT_FOUND', 'Cette demande n’est plus en attente');
 const alreadyRequested = () => new ApiError(409, 'ALREADY_REQUESTED', 'Une demande existe déjà avec cette personne');
 
 // Enregistre la tentative avant de compter : des envois simultanés ne peuvent pas dépasser la limite.
@@ -62,8 +64,12 @@ const withPeople = (query) => query.populate('requester recipient', PERSON_FIELD
 
 router.get('/', async (req, res) => {
   const { id } = req.user;
-  const matchings = await withPeople(Matching.find({ $or: [{ requester: id }, { recipient: id }] }).sort({ createdAt: -1 }));
-  const visible = matchings.filter(({ requester, recipient }) => requester && recipient);
+  const [matchings, blocked] = await Promise.all([
+    withPeople(Matching.find({ $or: [{ requester: id }, { recipient: id }] }).sort({ createdAt: -1 })),
+    blockedIds(id),
+  ]);
+  const visible = matchings.filter(({ requester, recipient }) =>
+    requester && recipient && !blocked.has(requester.id) && !blocked.has(recipient.id));
   res.json(await Promise.all(visible.map(async (matching) =>
     present(matching, id, matching.status === 'accepted' ? await countUnread(matching, id) : 0))));
 });
@@ -119,13 +125,15 @@ router.get('/:id/messages', validate(schemas.objectId, 'params'), validate(schem
 
 router.patch('/:id', validate(schemas.objectId, 'params'), validate(schemas.answerMatching), async (req, res) => {
   const { status } = req.valid.body;
+  const request = await Matching.findOne({ _id: req.valid.params.id, recipient: req.user.id }).select('requester');
+  if (request && await isBlocked(request.requester, req.user.id)) {throw requestNotFound();}
   const matching = await withPeople(Matching.findOneAndUpdate(
     { _id: req.valid.params.id, recipient: req.user.id, status: 'pending', endDate: { $gte: fromDay(today()) } },
     { $set: { status, respondedAt: new Date() } },
     { returnDocument: 'after' }
   ));
   if (!matching?.requester) {
-    throw new ApiError(404, 'MATCHING_NOT_FOUND', 'Cette demande n’est plus en attente');
+    throw requestNotFound();
   }
   if (status === 'accepted') {
     notify(mailer.sendContactAccepted(await User.findById(matching.requester._id).select('email')));

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { FormError } from '../../../components/AuthShell';
 import ChatBubble from '../../../components/ChatBubble';
 import MemberShell from '../../../components/MemberShell';
+import SafetyActions from '../../../components/SafetyActions';
 import { whereAndWhen } from '../../../lib/matches';
 import { useConversation } from '../../../lib/useConversation';
 import { useMember } from '../../../lib/useMember';
@@ -63,6 +64,7 @@ function Composer({ onSend, onTyping }: { onSend: (text: string) => Promise<stri
 
 export default function ChatPage() {
   const { matchId } = useParams<{ matchId: string }>();
+  const router = useRouter();
   const user = useMember();
   const { page, error, connected, typing, send, notifyTyping, loadOlder } = useConversation(matchId, Boolean(user));
   const end = useRef<HTMLDivElement>(null);
@@ -85,6 +87,11 @@ export default function ChatPage() {
         {contact && <p className="text-zinc-700">{whereAndWhen(contact)}</p>}
         <Link href="/contacts" className="py-1 text-sm font-semibold underline underline-offset-4">Tous mes contacts</Link>
       </div>
+      {person && (
+        <div className="-mt-6">
+          <SafetyActions person={person} matchingId={matchId} onBlocked={() => router.replace('/contacts')} />
+        </div>
+      )}
       <FormError message={error} />
       {contact && person && (
         <>

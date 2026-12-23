@@ -4,6 +4,7 @@ const { createCipher } = require('../lib/messageCipher');
 const { toDay, today, addDays } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
 const { PERSON_FIELDS } = require('./matching');
+const { isBlocked } = require('./blocks');
 
 const PAGE_SIZE = 50;
 
@@ -21,12 +22,13 @@ const presentMessage = (message) => ({
 // Lecture seule une fois le séjour commun terminé. Un jour de marge : la fin de journée dépend du fuseau horaire.
 const isArchived = (matching) => toDay(matching.endDate) < addDays(today(), -1);
 
-// Le droit d'accès est relu en base à chaque action : seuls les deux membres d'un contact accepté passent.
+// Le droit d'accès est relu en base à chaque action : seuls les deux membres d'un contact accepté passent,
+// tant qu'aucun n'a bloqué l'autre.
 async function findConversation(matchingId, userId) {
   const matching = await Matching.findOne({
     _id: matchingId, status: 'accepted', $or: [{ requester: userId }, { recipient: userId }],
   }).populate('requester recipient', PERSON_FIELDS);
-  if (!matching?.requester || !matching.recipient) {
+  if (!matching?.requester || !matching.recipient || await isBlocked(matching.requester._id, matching.recipient._id)) {
     throw new ApiError(404, 'CONVERSATION_NOT_FOUND', 'Cette conversation n’existe pas ou plus');
   }
   return matching;

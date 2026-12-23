@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { INTERESTS, WEEKDAYS } = require('../constants/profile');
 const { toDay, fromDay, today, addDays } = require('../lib/dates');
 const { ApiError } = require('../lib/errors');
+const { blockedIds } = require('./blocks');
 const { scoreMatch, shared, MIN_SCORE } = require('./scoring');
 
 const MAX_SUGGESTIONS = 50;
@@ -79,13 +80,14 @@ async function findLocals(trip) {
 // Profils compatibles avec un voyage, du meilleur score au moins bon.
 async function findMatches(trip, traveller) {
   if (!commonStay(trip, trip)) {return [];} // séjour terminé
-  const [travellers, locals, history] = await Promise.all([
+  const [travellers, locals, history, blocked] = await Promise.all([
     findTravellers(trip),
     findLocals(trip),
     Matching.find({ $or: [{ requester: trip.owner }, { recipient: trip.owner }] }).lean(),
+    blockedIds(trip.owner),
   ]);
   const otherId = (matching) => (matching.requester.equals(trip.owner) ? matching.recipient : matching.requester).toString();
-  const declined = new Set(history.filter(({ status }) => status === 'declined').map(otherId));
+  const excluded = new Set([...blocked, ...history.filter(({ status }) => status === 'declined').map(otherId)]);
   const active = new Map(history
     .filter(({ status, requesterTrip, recipientTrip }) => status !== 'declined' && (trip._id.equals(requesterTrip) || trip._id.equals(recipientTrip)))
     .map((matching) => [otherId(matching), matching]));
@@ -97,7 +99,7 @@ async function findMatches(trip, traveller) {
       score: scoreMatch(traveller, candidate.user),
       matching: active.get(candidate.user._id.toString()),
     }))
-    .filter(({ user, sharedInterests, score }) => sharedInterests.length && score >= MIN_SCORE && !declined.has(user._id.toString()))
+    .filter(({ user, sharedInterests, score }) => sharedInterests.length && score >= MIN_SCORE && !excluded.has(user._id.toString()))
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_SUGGESTIONS);
 }

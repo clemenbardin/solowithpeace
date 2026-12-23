@@ -9,6 +9,8 @@ const tripsRouter = require('./routes/trips');
 const matchingsRouter = require('./routes/matchings');
 const flagsRouter = require('./routes/flags');
 const usersRouter = require('./routes/users');
+const blocksRouter = require('./routes/blocks');
+const reportsRouter = require('./routes/reports');
 
 const app = express();
 
@@ -45,6 +47,8 @@ app.use('/api/trips', tripsRouter);
 app.use('/api/matchings', matchingsRouter);
 app.use('/api/flags', flagsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/blocks', blocksRouter);
+app.use('/api/reports', reportsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
